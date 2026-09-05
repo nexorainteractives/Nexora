@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/storage-shim.js"></script>
+  <script src="/js/posthog-init.js"></script>
+  <script>
+    if (window.location.pathname.endsWith('/account.html')) {
+      const params = window.location.search;
+      window.location.replace('/?route=/account' + (params ? '&' + params.substring(1) : ''));
+    }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H5VGHQJKD8"></script>
+  <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-H5VGHQJKD8', {transport_type: 'beacon'});
+  </script>
+  <meta charset="utf-8" />
+  <meta name="referrer" content="no-referrer-when-downgrade" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Account</title>
+  <link rel="stylesheet" href="/css/_tokens.css" />
+  <link rel="stylesheet" href="/css/settings.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <link rel="icon" type="image/png" id="favicon" href="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png">
+</head>
+<body>
+  <div class="settings-root" id="accountRoot" aria-live="polite">
+    <div class="app">
+      <div class="header-row">
+        <h1 class="settings-title">Account</h1>
+      </div>
+
+      <div class="content">
+        <section class="panel" role="region" aria-label="Account">
+          <div class="section">
+            <h2>Account settings</h2>
+            <p class="description">Manage your Nexora account and sync your data across devices.</p>
+
+            <!-- Sign-in prompt (logged out) -->
+            <div id="profileLoggedOut" class="subsection" style="padding:28px 24px; text-align:center;">
+              <h3 style="margin:0 0 8px; font-size:20px; font-weight:600; background:var(--accent-gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">Sign In</h3>
+              <p class="description" style="margin:0 auto 20px; max-width:340px;">Sign in to sync your settings, preferences, and data across all your devices.</p>
+              <button class="auth-btn auth-btn-primary" id="openAuthBtn" style="width:100%; max-width:320px;">Sign In / Create Account</button>
+              <div class="auth-divider" style="margin-top:16px; margin-bottom:8px;">or</div>
+              <div class="auth-switch">Don't have an account? <a id="openAuthRegisterBtn" style="cursor:pointer;">Create one</a></div>
+            </div>
+
+            <!-- Profile (logged in) -->
+            <div id="profileLoggedIn" style="display:none; flex-direction:column; gap:8px;">
+              <div class="subsection" style="padding:16px;">
+                <div style="display:flex; align-items:center; gap:16px; position:relative; z-index:1;">
+                  <div class="profile-avatar" id="profileAvatar">?</div>
+                  <div>
+                    <div id="profileUsername" style="font-size:17px; font-weight:600; color:var(--text); margin:0;">Username</div>
+                    <div class="profile-status">Signed in</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="policy-block">
+                <div class="policy-info">
+                  <p class="policy-title">Change Username</p>
+                  <p class="policy-desc">Update your display name</p>
+                </div>
+                <div class="policy-actions">
+                  <button class="policy-btn" id="changeUsernameBtn">Change</button>
+                </div>
+              </div>
+
+              <div class="policy-block">
+                <div class="policy-info">
+                  <p class="policy-title">Change Password</p>
+                  <p class="policy-desc">Update your account password</p>
+                </div>
+                <div class="policy-actions">
+                  <button class="policy-btn" id="changePasswordBtn">Change</button>
+                </div>
+              </div>
+
+              <div class="policy-block">
+                <div class="policy-info">
+                  <p class="policy-title">Sync Data</p>
+                  <p class="policy-desc">Manually sync your settings</p>
+                </div>
+                <div class="policy-actions">
+                  <button class="policy-btn" id="syncDataBtn">Sync Now</button>
+                </div>
+              </div>
+
+              <div class="policy-block">
+                <div class="policy-info">
+                  <p class="policy-title">Sign Out</p>
+                  <p class="policy-desc">Log out of your account</p>
+                </div>
+                <div class="policy-actions">
+                  <button class="policy-btn" style="background:linear-gradient(90deg,#b91c1c,#ef4444); box-shadow:0 4px 12px rgba(239,68,68,0.35);" id="logoutBtn">Sign Out</button>
+                </div>
+              </div>
+
+              <div class="sync-status" id="syncStatus">
+                <svg class="sync-status-icon" viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
+                <span id="syncStatusText">Data synced</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" role="region" aria-label="Your Data">
+          <div class="section">
+            <h2>Your Data</h2>
+            <p class="description">Export and import data to preserve progress in-case website gets blocked.</p>
+
+            <div class="subsection" style="padding:10px;">
+              <h3 style="margin:0;font-size:15px;color:var(--primary-accent);font-weight:600;">Data</h3>
+              <p class="description" style="margin-top:6px;">Download a copy of your saved settings, or restore them from a file.</p>
+              <div class="row" style="margin-top:8px;">
+                <a class="blank-link" id="downloadCookie" role="button" href="#" aria-label="Download data">Download Data</a>
+                <a class="blank-link" id="uploadCookie" role="button" style="background:transparent;border:1px solid var(--surface);color:var(--muted);" href="#" aria-label="Upload data">Upload Data</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="auth-modal-overlay" id="authModal">
+    <div class="auth-modal">
+      <!-- Close button -->
+      <button class="auth-modal-close" id="authModalClose" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <!-- Title -->
+      <h2 class="auth-modal-title" id="authModalTitle">Sign In</h2>
+
+      <!-- Subtitle -->
+      <p class="auth-modal-subtitle" id="authSubtitle">Welcome back. Sign in to sync your settings and data.</p>
+
+      <form class="auth-modal-form" id="authForm">
+        <div class="auth-error" id="authError"></div>
+        <div class="auth-success" id="authSuccess"></div>
+
+        <div class="auth-field">
+          <label for="authUsername">Username</label>
+          <input type="text" id="authUsername" name="username" placeholder="Enter username" autocomplete="username" required>
+        </div>
+
+        <div class="auth-field" id="currentPasswordField" style="display: none;">
+          <label for="authCurrentPassword">Current Password</label>
+          <input type="password" id="authCurrentPassword" name="currentPassword" placeholder="Enter current password" autocomplete="current-password">
+        </div>
+
+        <div class="auth-field">
+          <label for="authPassword" id="authPasswordLabel">Password</label>
+          <input type="password" id="authPassword" name="password" placeholder="Enter password" autocomplete="current-password" required>
+        </div>
+
+        <div class="auth-field" id="confirmPasswordField" style="display: none;">
+          <label for="authConfirmPassword">Confirm Password</label>
+          <input type="password" id="authConfirmPassword" name="confirmPassword" placeholder="Confirm password" autocomplete="new-password">
+        </div>
+
+        <p class="auth-modal-hint" id="authRegisterHint" style="display:none;">Username must be at least 3 characters. Password must be at least 6 characters.</p>
+
+        <div class="auth-modal-actions">
+          <button type="submit" class="auth-modal-submit" id="authSubmitBtn">Sign In</button>
+        </div>
+      </form>
+
+      <!-- Divider + switch (hidden for change password / change username) -->
+      <div class="auth-modal-divider" id="authDivider">or</div>
+      <p class="auth-modal-switch" id="authSwitch">
+        Don't have an account? <a id="authSwitchLink">Create one</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Account page: auth modal, profile UI, data export/import, and glow tracking.
+    (function() {
+      const modal = document.getElementById('authModal');
+      const modalTitle = document.getElementById('authModalTitle');
+      const authForm = document.getElementById('authForm');
+      const authError = document.getElementById('authError');
+      const authSuccess = document.getElementById('authSuccess');
+      const authUsername = document.getElementById('authUsername');
+      const authPassword = document.getElementById('authPassword');
+      const authCurrentPassword = document.getElementById('authCurrentPassword');
+      const authConfirmPassword = document.getElementById('authConfirmPassword');
+      const authPasswordLabel = document.getElementById('authPasswordLabel');
+      const currentPasswordField = document.getElementById('currentPasswordField');
+      const confirmPasswordField = document.getElementById('confirmPasswordField');
+      const authSubmitBtn = document.getElementById('authSubmitBtn');
+      const authModalClose = document.getElementById('authModalClose');
+      const authSubtitle = document.getElementById('authSubtitle');
+      const authRegisterHint = document.getElementById('authRegisterHint');
+      const authDivider = document.getElementById('authDivider');
+      const authSwitch = document.getElementById('authSwitch');
+
+      const accountRoot = document.getElementById('accountRoot');
+      const profileLoggedOut = document.getElementById('profileLoggedOut');
+      const profileLoggedIn = document.getElementById('profileLoggedIn');
+      const profileAvatar = document.getElementById('profileAvatar');
+      const profileUsername = document.getElementById('profileUsername');
+      const openAuthBtn = document.getElementById('openAuthBtn');
+      const changeUsernameBtn = document.getElementById('changeUsernameBtn');
+      const changePasswordBtn = document.getElementById('changePasswordBtn');
+      const syncDataBtn = document.getElementById('syncDataBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const syncStatus = document.getElementById('syncStatus');
+      const syncStatusText = document.getElementById('syncStatusText');
+      const downloadBtn = document.getElementById('downloadCookie');
+      const uploadBtn = document.getElementById('uploadCookie');
+
+      let authMode = 'login'; // 'login', 'register', 'changePassword', 'changeUsername'
+
+      function openModal(mode) {
+        authMode = mode;
+        authError.textContent = '';
+        authError.classList.remove('show');
+        authSuccess.textContent = '';
+        authSuccess.classList.remove('show');
+        authForm.reset();
+
+        // Reset visibility
+        currentPasswordField.style.display = 'none';
+        confirmPasswordField.style.display = 'none';
+        authUsername.closest('.auth-field').style.display = 'block';
+        authPassword.closest('.auth-field').style.display = 'block';
+        authUsername.disabled = false;
+        authRegisterHint.style.display = 'none';
+        authSubtitle.style.display = 'block';
+        authDivider.style.display = '';
+        authSwitch.style.display = '';
+
+        if (mode === 'login') {
+          modalTitle.textContent = 'Sign In';
+          authSubtitle.textContent = 'Welcome back. Sign in to sync your settings and data.';
+          authPasswordLabel.textContent = 'Password';
+          authPassword.placeholder = 'Enter your password';
+          authPassword.autocomplete = 'current-password';
+          authSubmitBtn.textContent = 'Sign In';
+          authSubmitBtn.className = 'auth-modal-submit auth-modal-submit--login';
+          authSwitch.innerHTML = "Don't have an account? <a id='authSwitchLink'>Create one</a>";
+        } else if (mode === 'register') {
+          modalTitle.textContent = 'Create Account';
+          authSubtitle.textContent = 'Create an account to save your settings across all your devices.';
+          authPasswordLabel.textContent = 'Password';
+          authPassword.placeholder = 'Create a password (min 6 chars)';
+          authPassword.autocomplete = 'new-password';
+          confirmPasswordField.style.display = 'block';
+          authRegisterHint.style.display = 'block';
+          authSubmitBtn.textContent = 'Create Account';
+          authSubmitBtn.className = 'auth-modal-submit auth-modal-submit--register';
+          authSwitch.innerHTML = "Already have an account? <a id='authSwitchLink'>Sign in</a>";
+        } else if (mode === 'changePassword') {
+          modalTitle.textContent = 'Change Password';
+          authSubtitle.style.display = 'none';
+          authDivider.style.display = 'none';
+          authSwitch.style.display = 'none';
+          authUsername.closest('.auth-field').style.display = 'none';
+          currentPasswordField.style.display = 'block';
+          authPasswordLabel.textContent = 'New Password';
+          authPassword.placeholder = 'Enter new password';
+          authPassword.autocomplete = 'new-password';
+          confirmPasswordField.style.display = 'block';
+          authSubmitBtn.textContent = 'Change Password';
+          authSubmitBtn.className = 'auth-modal-submit';
+        } else if (mode === 'changeUsername') {
+          modalTitle.textContent = 'Change Username';
+          authSubtitle.style.display = 'none';
+          authDivider.style.display = 'none';
+          authSwitch.style.display = 'none';
+          const session = NexoraAuth.getSession();
+          authUsername.value = session?.displayName || '';
+          authPassword.closest('.auth-field').style.display = 'none';
+          authSubmitBtn.textContent = 'Change Username';
+          authSubmitBtn.className = 'auth-modal-submit';
+        }
+
+        // Wire switch link
+        const switchLink = document.getElementById('authSwitchLink');
+        if (switchLink) {
+          switchLink.addEventListener('click', () => openModal(authMode === 'login' ? 'register' : 'login'));
+        }
+
+        modal.classList.add('active');
+      }
+
+      function closeModal() {
+        modal.classList.remove('active');
+      }
+
+      function showError(msg) {
+        authError.textContent = msg;
+        authError.classList.add('show');
+        authSuccess.classList.remove('show');
+      }
+
+      function showSuccess(msg) {
+        authSuccess.textContent = msg;
+        authSuccess.classList.add('show');
+        authError.classList.remove('show');
+      }
+
+      function updateProfileUI(session) {
+        if (session) {
+          profileLoggedOut.style.display = 'none';
+          profileLoggedIn.style.display = 'flex';
+          profileUsername.textContent = session.displayName || session.username;
+          profileAvatar.textContent = (session.displayName || session.username).charAt(0).toUpperCase();
+        } else {
+          profileLoggedOut.style.display = 'block';
+          profileLoggedIn.style.display = 'none';
+        }
+      }
+
+      function setSyncStatus(status, text) {
+        syncStatus.className = 'sync-status ' + status;
+        syncStatusText.textContent = text;
+      }
+
+      // ── Data export / import (settings.* keys) ──
+      function exportSettings() {
+        try {
+          const exportObj = { exportedAt: new Date().toISOString(), settings: {} };
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('settings.')) {
+              try { exportObj.settings[key] = localStorage.getItem(key); } catch (e) {}
+            }
+          }
+          const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `nexora-cookies-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+        } catch (e) {}
+      }
+
+      function importSettingsFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || ''));
+            if (!parsed || typeof parsed !== 'object' || !parsed.settings || typeof parsed.settings !== 'object') {
+              throw new Error('Invalid settings file format');
+            }
+            const toRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+              const key = localStorage.key(i);
+              if (key && key.startsWith('settings.')) toRemove.push(key);
+            }
+            toRemove.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+            Object.keys(parsed.settings).forEach(k => {
+              if (typeof k !== 'string' || !k.startsWith('settings.')) return;
+              try { localStorage.setItem(k, String(parsed.settings[k])); } catch (e) {}
+            });
+            if (window.NexoraNotify) NexoraNotify.success('Data imported. Reloading...');
+            setTimeout(() => window.location.reload(), 700);
+          } catch (err) {
+            if (window.NexoraNotify) NexoraNotify.error('Failed to import data: invalid file.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function openFilePickerAndImport() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'application/json';
+        input.style.display = 'none';
+        input.addEventListener('change', () => {
+          const f = input.files && input.files[0];
+          if (f) importSettingsFile(f);
+          input.remove();
+        }, { once: true });
+        document.body.appendChild(input);
+        input.click();
+      }
+
+      // Form submission
+      authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        authSubmitBtn.disabled = true;
+
+        try {
+          if (authMode === 'login') {
+            await NexoraAuth.login(authUsername.value, authPassword.value);
+            showSuccess('Logged in! Applying your saved settings...');
+            // Page will reload automatically if cloud data exists
+          } else if (authMode === 'register') {
+            if (authPassword.value !== authConfirmPassword.value) {
+              throw new Error('Passwords do not match');
+            }
+            await NexoraAuth.register(authUsername.value, authPassword.value);
+            showSuccess('Account created successfully!');
+            setTimeout(closeModal, 1000);
+          } else if (authMode === 'changePassword') {
+            if (authPassword.value !== authConfirmPassword.value) {
+              throw new Error('Passwords do not match');
+            }
+            await NexoraAuth.changePassword(authCurrentPassword.value, authPassword.value);
+            showSuccess('Password changed successfully!');
+            setTimeout(closeModal, 1000);
+          } else if (authMode === 'changeUsername') {
+            await NexoraAuth.changeUsername(authUsername.value);
+            showSuccess('Username changed successfully!');
+            setTimeout(closeModal, 1000);
+          }
+        } catch (err) {
+          showError(err.message || 'An error occurred');
+        }
+
+        authSubmitBtn.disabled = false;
+      });
+
+      // Event listeners
+      openAuthBtn?.addEventListener('click', () => openModal('login'));
+      document.getElementById('openAuthRegisterBtn')?.addEventListener('click', () => openModal('register'));
+      changeUsernameBtn?.addEventListener('click', () => openModal('changeUsername'));
+      changePasswordBtn?.addEventListener('click', () => openModal('changePassword'));
+      authModalClose?.addEventListener('click', closeModal);
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      downloadBtn?.addEventListener('click', (e) => { e.preventDefault(); exportSettings(); });
+      uploadBtn?.addEventListener('click', (e) => { e.preventDefault(); openFilePickerAndImport(); });
+
+      syncDataBtn?.addEventListener('click', async () => {
+        setSyncStatus('syncing', 'Syncing...');
+        try {
+          await NexoraAuth.sync();
+          setSyncStatus('synced', 'Data synced successfully');
+        } catch (err) {
+          setSyncStatus('error', 'Sync failed');
+        }
+      });
+
+      logoutBtn?.addEventListener('click', async () => {
+        await NexoraAuth.logout();
+      });
+
+      // Mouse-tracking glow — same treatment as the settings page.
+      if (window.NexoraMouseTracking) {
+        const bind = (el) => { if (el) window.NexoraMouseTracking.bindElement(el); };
+        bind(accountRoot);
+        accountRoot.querySelectorAll('.panel, .policy-block').forEach(bind);
+        const authModalEl = document.querySelector('.auth-modal');
+        if (authModalEl) bind(authModalEl);
+      }
+
+      // Listen for auth changes
+      if (typeof NexoraAuth !== 'undefined') {
+        NexoraAuth.onAuthChange(updateProfileUI);
+        // Apply current state immediately in case auth already resolved
+        if (NexoraAuth.authResolved) {
+          updateProfileUI(NexoraAuth.getSession ? NexoraAuth.getSession() : null);
+        }
+      }
+
+      // Listen for data sync events
+      window.addEventListener('nexora:datasynced', () => {
+        setSyncStatus('synced', 'Data synced');
+      });
+    })();
+  </script>
+</body>
+</html>

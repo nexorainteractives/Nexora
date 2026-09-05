@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="/js/posthog-init.js"></script>
+  <meta charset="UTF-8">
+  <title>Redirecting...</title>
+  <script>
+    const route = '/account';
+    const params = window.location.search;
+    window.location.replace('/?route=' + route + (params ? '&' + params.substring(1) : ''));
+  </script>
+</head>
+<body>
+  <p>Redirecting to <a href="/">Nexora</a>...</p>
+</body>
+</html>

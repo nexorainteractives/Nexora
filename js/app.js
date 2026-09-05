@@ -9,7 +9,8 @@ const routes = {
   '/chatbot':   renderChatbot,
   '/chatroom':  renderChatroom,
   '/loader':    renderLoader,
-  '/settings':  renderSettings
+  '/settings':  renderSettings,
+  '/account':   renderAccount
 };
 
 // Fire a unique daily visit event (once per device per day)
@@ -102,3 +103,4 @@ function renderChatroom()    { loadView('chatroom.html'); }
 function renderLoader()      { loadView('gameloader.html'); }
 function renderGamesRoute()  { loadView('games.html'); }
 function renderSettings()    { loadView('settings.html'); }
+function renderAccount()     { loadView('account.html'); }
