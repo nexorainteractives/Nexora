@@ -13,7 +13,7 @@
   const GLOW_KEY = 'settings.glow';
   const BLUR_KEY = 'settings.blur';
   const TRANSFORMS_KEY = 'settings.transforms';
-  const DEFAULT_FALLBACK = 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png';
+  const DEFAULT_FALLBACK = 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png';
   const CODE_LEVEL_TITLES = {
     "Clever": "Clever | Portal",
     "Google Classroom": "Home",
@@ -27,15 +27,15 @@
   };
 
   const FAVICON_MAP = {
-    "Clever": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/clever.ico",
-    "Google Classroom": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/classroom.ico",
-    "Canvas": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/canvas.png",
-    "Google Drive": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/drive.png",
-    "Seesaw": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/seesaw.jpg",
-    "Edpuzzle": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/edpuzzle.png",
-    "Kahoot!": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/kahoot.ico",
-    "Quizlet": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/quizlet.png",
-    "Khan Academy": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/khanacademy.ico"
+    "Clever": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/clever.ico",
+    "Google Classroom": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/classroom.ico",
+    "Canvas": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/canvas.png",
+    "Google Drive": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/drive.png",
+    "Seesaw": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/seesaw.jpg",
+    "Edpuzzle": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/edpuzzle.png",
+    "Kahoot!": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/kahoot.ico",
+    "Quizlet": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/quizlet.png",
+    "Khan Academy": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/khanacademy.ico"
   };
 
   const _isEdge = /Edg\//.test(navigator.userAgent);
