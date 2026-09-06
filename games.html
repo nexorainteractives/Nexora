@@ -1,7 +1,6 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/js/posthog-init.js"></script>
   <meta charset="UTF-8" />
   <script>
     if (window.location.pathname.endsWith('/games.html')) {
@@ -1133,6 +1132,20 @@
         };
         scrollContainer.appendChild(pill);
       });
+
+      // Wire up the static "All" pill (it is not part of the generated list),
+      // so selecting it after a category properly clears the filter.
+      const staticAllPill = scrollContainer.querySelector('.tag-pill[data-tag="all"]');
+      if (staticAllPill) {
+        staticAllPill.onclick = () => {
+          activeTags.clear();
+          scrollContainer.querySelectorAll('.tag-pill').forEach(p => p.classList.remove('active'));
+          staticAllPill.classList.add('active');
+          currentPage = 1;
+          updateAllGamesTitle();
+          initGames(document.getElementById('searchInput').value);
+        };
+      }
 
       // Horizontal scroll-wheel support for tag bar
       scrollContainer.addEventListener('wheel', (e) => {

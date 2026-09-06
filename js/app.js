@@ -3,9 +3,6 @@ const app = document.getElementById('app');
 const routes = {
   '/home':      renderHome,
   '/games':     renderGamesRoute,
-  '/apps':      renderApps,
-  '/apploader': renderAppLoader,
-  '/proxy':     renderProxy,
   '/chatbot':   renderChatbot,
   '/chatroom':  renderChatroom,
   '/loader':    renderLoader,
@@ -95,9 +92,6 @@ if (redirectRoute) {
 }
 
 function renderHome()        { loadView('home.html'); }
-function renderApps()        { loadView('apps.html'); }
-function renderAppLoader()   { loadView('apploader.html'); }
-function renderProxy()       { loadView('proxy.html'); }
 function renderChatbot()     { loadView('chatbot.html'); }
 function renderChatroom()    { loadView('chatroom.html'); }
 function renderLoader()      { loadView('gameloader.html'); }

@@ -879,8 +879,8 @@ html.performance-fast body {
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* IE and Edge */
   -webkit-overflow-scrolling: touch;
-  padding: 18px 0;
-  margin: -18px 0;
+  padding: 40px 0;
+  margin: -40px 0;
 }
 
 .section-scroll-container::-webkit-scrollbar {
@@ -890,7 +890,7 @@ html.performance-fast body {
 .section-games {
   display: flex;
   gap: 20px;
-  padding: 14px 6px;
+  padding: 14px 24px;
 }
 
 .section-games::-webkit-scrollbar {

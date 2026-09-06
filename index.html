@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en" class="app-shell">
 <head>
-  <script src="/js/posthog-init.js"></script>
   <meta charset="UTF-8" />
   <meta name="referrer" content="no-referrer-when-downgrade" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -23,20 +22,6 @@
 
   <script src="/config.js?v=7"></script>
   <script src="/js/nexora-boot.js"></script>
-
-  <!-- BareMux: loaded globally so the SW can get SharedWorker ports from any page -->
-  <script src="/s/baremux/index.js"></script>
-  <script>
-    // Create BareMux connection early — this sets up the SW message listener
-    // so the service worker can obtain a SharedWorker port on demand.
-    (function() {
-      try {
-        if (typeof BareMux !== 'undefined' && typeof _CONFIG !== 'undefined' && _CONFIG.proxy) {
-          new BareMux.BareMuxConnection(_CONFIG.proxy.baremuxWorker);
-        }
-      } catch(e) { /* ignore — proxy not needed on this page */ }
-    })();
-  </script>
 
   <!-- Fonts with preload for faster rendering -->
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" />
@@ -154,8 +139,6 @@
       <nav aria-label="Primary">
         <a href="#" data-route="/home"><i class="fas fa-home" aria-hidden="true"></i><span>Home</span></a>
         <a href="#" data-route="/games"><i class="fas fa-gamepad" aria-hidden="true"></i><span>Games</span></a>
-        <a href="#" data-route="/apps" hidden aria-hidden="true"><i class="fas fa-th-large" aria-hidden="true"></i><span>Apps</span></a>
-        <a href="#" data-route="/proxy" hidden aria-hidden="true"><i class="fas fa-globe" aria-hidden="true"></i><span>Proxy</span></a>
         <a href="#" data-route="/chatbot"><i class="fas fa-robot" aria-hidden="true"></i><span>Assistant</span></a>
         <a href="#" data-route="/chatroom"><i class="fas fa-comments" aria-hidden="true"></i><span>Circles</span></a>
         <a href="https://bit.ly/nexlinkfinder" target="_blank" rel="noopener noreferrer"><i class="fas fa-search" aria-hidden="true"></i><span>Link Finder</span></a>
@@ -181,40 +164,17 @@
   </div>
 
   <script>
-  // Register SW on every page load and force-update stale workers
+  // The proxy service worker has been removed. Unregister any stale worker
+  // and clear its caches left over from previous versions on this browser.
   if ('serviceWorker' in navigator) {
-    // Auto-reload when a new service worker activates.
-    // The guard prevents an infinite reload loop: the new SW sends its
-    // version, and we only reload if the page hasn't already reloaded for
-    // that version.
-    var _swReloadedKey = 'nexora_sw_reloaded';
-    navigator.serviceWorker.addEventListener('message', function(event) {
-      if (event.data && event.data.type === 'SW_UPDATED') {
-        var reloadedFor = sessionStorage.getItem(_swReloadedKey);
-        if (reloadedFor === event.data.version) return; // already reloaded for this version
-        sessionStorage.setItem(_swReloadedKey, event.data.version);
-        console.log('New service worker version', event.data.version, '— reloading page');
-        window.location.reload();
-      }
-    });
-
-    navigator.serviceWorker.register('/sw.js').then(function(reg) {
-      // Immediately check for a newer sw.js from the server
-      reg.update().catch(function() {});
-      // When a new SW is found and installed, take over immediately
-      reg.addEventListener('updatefound', function() {
-        var newWorker = reg.installing;
-        if (newWorker) {
-          newWorker.addEventListener('statechange', function() {
-            if (newWorker.state === 'activated') {
-              console.log('Service worker updated — new version active');
-            }
-          });
-        }
-      });
-    }).catch(function(err) {
-      console.warn('SW registration failed:', err);
-    });
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      regs.forEach(function(reg) { reg.unregister().catch(function() {}); });
+    }).catch(function() {});
+    if (window.caches && caches.keys) {
+      caches.keys().then(function(keys) {
+        keys.forEach(function(k) { caches.delete(k).catch(function() {}); });
+      }).catch(function() {});
+    }
   }
   </script>
   <script src="/js/auth.js"></script>

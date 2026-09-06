@@ -294,87 +294,6 @@
   opacity: 1;
 }
 
-/* Kick / allow / deny inline buttons */
-.nexora-chatroom .kick-button {
-  padding: 4px 10px;
-  background: color-mix(in srgb, #dc3545 15%, transparent);
-  color: #ff6b7a;
-  border: 1px solid color-mix(in srgb, #dc3545 25%, transparent);
-  border-radius: 6px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  width: auto;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-.nexora-chatroom .kick-button:hover {
-  background: color-mix(in srgb, #dc3545 30%, transparent);
-  color: #fff;
-}
-.nexora-chatroom .kick-button:active { transform: scale(0.95); }
-
-.nexora-chatroom .allow-button {
-  padding: 4px 12px;
-  background: linear-gradient(90deg, #2563eb, #3b82f6);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  width: auto;
-}
-.nexora-chatroom .allow-button:hover { filter: brightness(1.15); }
-.nexora-chatroom .allow-button:active { transform: scale(0.95); }
-
-.nexora-chatroom .deny-inline-button {
-  padding: 3px 6px;
-  background: color-mix(in srgb, #dc3545 15%, transparent);
-  color: #ff6b7a;
-  border: 1px solid color-mix(in srgb, #dc3545 25%, transparent);
-  border-radius: 5px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  width: auto;
-  line-height: 1;
-}
-.nexora-chatroom .deny-inline-button:hover {
-  background: color-mix(in srgb, #dc3545 30%, transparent);
-  color: #fff;
-}
-
-.nexora-chatroom .user-item.pending-user {
-  background: color-mix(in srgb, #3b82f6 10%, transparent);
-  border-color: color-mix(in srgb, #3b82f6 20%, transparent);
-  animation: crPendingPulse 2s ease-in-out infinite;
-}
-@keyframes crPendingPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.8; }
-}
-.nexora-chatroom .pending-name {
-  color: #93c5fd !important;
-  font-weight: 600;
-}
-.nexora-chatroom .pending-name::before {
-  background: #3b82f6 !important;
-}
-.nexora-chatroom .approval-countdown {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #3b82f6;
-  background: color-mix(in srgb, #3b82f6 15%, transparent);
-  padding: 2px 6px;
-  border-radius: 5px;
-  min-width: 28px;
-  text-align: center;
-}
-
 
 /* 
    MAIN AREA
@@ -593,7 +512,7 @@
 
 /* Submit buttons */
 .nexora-chatroom .cr-submit-btn,
-.nexora-chatroom button:not(.cr-back-btn):not(.back-button):not(.cr-send-btn):not(.choice-button):not(.kick-button):not(.allow-button):not(.deny-inline-button):not(.approve-button):not(.deny-button):not(.cancel-button):not(.room-closed-btn) {
+.nexora-chatroom button:not(.cr-back-btn):not(.back-button):not(.cr-send-btn):not(.choice-button) {
   width: 100%;
   padding: 14px;
   background: var(--cr-accent-grad);
@@ -872,81 +791,7 @@
 }
 
 
-/* 
-   WAITING SCREEN
-    */
-
-.nexora-chatroom .waiting-screen {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--cr-bg) 80%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  border-radius: 14px;
-}
-.nexora-chatroom .waiting-content {
-  text-align: center;
-  padding: 40px;
-  max-width: 380px;
-  background: color-mix(in srgb, var(--cr-surface) 50%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 20px;
-  box-shadow:
-    0 8px 40px rgba(0,0,0,0.3),
-    inset 1px 1px 0 rgba(255,255,255,0.05);
-}
-.nexora-chatroom .waiting-spinner {
-  width: 48px;
-  height: 48px;
-  border: 3px solid color-mix(in srgb, var(--cr-accent) 20%, transparent);
-  border-top-color: var(--cr-accent);
-  border-radius: 50%;
-  margin: 0 auto 20px;
-  animation: crSpin 0.8s linear infinite;
-}
 @keyframes crSpin { to { transform: rotate(360deg); } }
-
-.nexora-chatroom .waiting-content h2 {
-  font-size: 1.3rem;
-  margin-bottom: 10px;
-  color: var(--cr-text);
-}
-.nexora-chatroom .waiting-content p {
-  font-size: 0.9rem;
-  color: var(--cr-muted);
-  margin-bottom: 6px;
-}
-.nexora-chatroom .waiting-timer {
-  font-size: 0.82rem;
-  color: var(--cr-accent);
-  font-weight: 600;
-  margin-top: 12px;
-  margin-bottom: 20px;
-}
-.nexora-chatroom .cancel-button {
-  padding: 10px 24px;
-  background: transparent;
-  color: var(--cr-muted);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 10px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  font-family: inherit;
-  width: auto;
-}
-.nexora-chatroom .cancel-button:hover {
-  background: color-mix(in srgb, #dc3545 12%, transparent);
-  color: #ff6b7a;
-  border-color: color-mix(in srgb, #dc3545 25%, transparent);
-}
 
 
 /* 
@@ -1007,137 +852,6 @@
   color: var(--cr-muted);
   opacity: 0.5;
 }
-
-
-/* 
-   APPROVAL MODAL
-    */
-
-.nexora-chatroom .approval-modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  animation: crOverlayIn 0.25s ease-out;
-}
-.nexora-chatroom .approval-content {
-  background: color-mix(in srgb, var(--cr-surface) 80%, transparent);
-  backdrop-filter: blur(20px) saturate(1.3);
-  -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 16px;
-  padding: 28px;
-  min-width: 300px;
-  max-width: 400px;
-  box-shadow:
-    0 12px 48px rgba(0,0,0,0.4),
-    inset 1px 1px 0 rgba(255,255,255,0.06);
-  animation: crCodePop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.nexora-chatroom .approval-content h3 {
-  font-size: 1.2rem;
-  margin-bottom: 12px;
-  color: var(--cr-text);
-  font-weight: 700;
-}
-.nexora-chatroom .approval-content p {
-  font-size: 0.92rem;
-  margin-bottom: 20px;
-  color: var(--cr-muted);
-}
-.nexora-chatroom .approval-content p strong { color: var(--cr-accent); }
-.nexora-chatroom .approval-buttons {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-.nexora-chatroom .approve-button,
-.nexora-chatroom .deny-button {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 10px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  font-family: inherit;
-}
-.nexora-chatroom .approve-button {
-  background: var(--cr-accent-grad);
-  color: var(--cr-on-accent);
-  box-shadow: 0 2px 10px var(--cr-accent-shadow);
-}
-.nexora-chatroom .approve-button:hover {
-  filter: brightness(1.12);
-  transform: translateY(-1px);
-}
-.nexora-chatroom .deny-button {
-  background: color-mix(in srgb, var(--cr-surface-2) 70%, transparent);
-  color: var(--cr-muted);
-  border: 1px solid rgba(255,255,255,0.06);
-}
-.nexora-chatroom .deny-button:hover {
-  background: color-mix(in srgb, #dc3545 15%, transparent);
-  color: #ff6b7a;
-}
-
-
-/* 
-   ROOM CLOSED OVERLAY
-    */
-
-.room-closed-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  animation: crOverlayIn 0.25s ease;
-}
-.room-closed-card {
-  text-align: center;
-  padding: 40px 36px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--cr-surface, #1a100d) 80%, transparent);
-  backdrop-filter: blur(20px) saturate(1.3);
-  -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  border: 1px solid rgba(255,255,255,0.1);
-  box-shadow:
-    0 16px 60px rgba(0,0,0,0.5),
-    inset 1px 1px 0 rgba(255,255,255,0.06);
-  max-width: 400px;
-  width: 90%;
-  animation: crCodePop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.room-closed-icon { font-size: 40px; color: #e53935; margin-bottom: 14px; }
-.room-closed-card h2 { font-size: 1.3rem; font-weight: 700; color: var(--cr-text, #f8e7e0); margin: 0 0 10px; }
-.room-closed-card p { font-size: 0.9rem; color: var(--cr-muted, #c9a08a); line-height: 1.5; margin: 0 0 6px; }
-.room-closed-admin { font-size: 0.78rem !important; opacity: 0.6; }
-.room-closed-btn {
-  margin-top: 20px;
-  padding: 10px 28px;
-  border: none;
-  border-radius: 10px;
-  background: var(--cr-accent-grad);
-  color: var(--cr-on-accent, #fff0e8);
-  font-size: 0.9rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: transform 0.12s, opacity 0.15s;
-  box-shadow: 0 3px 14px var(--cr-accent-shadow);
-}
-.room-closed-btn:hover { transform: translateY(-1px); }
-.room-closed-btn:active { transform: scale(0.97); }
 
 
 /* 
@@ -1287,23 +1001,4 @@
   border-color: rgba(0,0,0,0.04);
 }
 
-.light-scheme .nexora-chatroom .approval-content {
-  background: rgba(255,255,255,0.95);
-  border-color: rgba(0,0,0,0.08);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-}
-
-.light-scheme .nexora-chatroom .deny-button,
-.light-scheme .nexora-chatroom .cancel-button {
-  background: rgba(0,0,0,0.04);
-  border-color: rgba(0,0,0,0.08);
-}
-
 .light-scheme .nexora-chatroom .room-code-overlay { background: rgba(0,0,0,0.5); }
-.light-scheme .nexora-chatroom .approval-modal { background: rgba(0,0,0,0.35); }
-.light-scheme .room-closed-overlay { background: rgba(0,0,0,0.3); }
-.light-scheme .room-closed-card {
-  background: rgba(255,255,255,0.95);
-  border-color: rgba(0,0,0,0.08);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-}
