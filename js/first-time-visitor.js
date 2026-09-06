@@ -550,12 +550,13 @@
         </div>
       </div>
       <p class="setup-legal-note">
-        By selecting &ldquo;Yes, remember me&rdquo; and continuing, you agree to our
+        By clicking &ldquo;Next&rdquo;, you agree to our
         <a href="/legal.html?doc=terms-of-use" target="_blank" rel="noopener">Terms of Use</a>,
         <a href="/legal.html?doc=privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>,
         <a href="/legal.html?doc=cookies" target="_blank" rel="noopener">Cookie Policy</a>,
         <a href="/legal.html?doc=disclaimer" target="_blank" rel="noopener">Disclaimer</a>, and
-        <a href="/legal.html?doc=dmca-policy" target="_blank" rel="noopener">DMCA Policy</a>.
+        <a href="/legal.html?doc=dmca-policy" target="_blank" rel="noopener">DMCA Policy</a>,
+        regardless of your cookie choice.
       </p>
       <div class="setup-actions">
         <button class="setup-btn-secondary" id="cookie-back">Back</button>
