@@ -53,6 +53,8 @@ var _CONFIG = {
   authApiUrl: "https://8hxm0uu86k.execute-api.us-east-2.amazonaws.com",
   // Admin API Configuration
   adminApiUrl: "https://8hxm0uu86k.execute-api.us-east-2.amazonaws.com",
+  // Consent API (Nexora CMP) — records cookie-consent receipts
+  consentApiUrl: "https://8gh6xn42gj.execute-api.us-east-2.amazonaws.com",
   // Link Finder AI API Configuration — Replace with your deployed API Gateway URL
   linkFinderApiUrl: "https://8tz5t8akcd.execute-api.us-east-2.amazonaws.com"
 };

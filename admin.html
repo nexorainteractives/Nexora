@@ -362,6 +362,18 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
 }
 .modal .status { margin-top: 10px; }
 
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.stat-card .num { font-size: 24px; font-weight: 700; }
+.stat-card .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.stat-card.ok .num { color: var(--ok); }
+.stat-card.bad .num { color: var(--danger); }
+.chart-wrap svg { display: block; width: 100%; height: auto; }
+.chart-legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.chart-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+#consent-refresh { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 13px; }
+#consent-refresh:hover { background: var(--panel-2); }
+
 @media (max-width: 700px) {
   .main-wrap { flex-direction: column; }
   .side { width: 100%; border-right: none; border-bottom: 1px solid var(--border); display: flex; gap: 6px; padding: 10px; }
@@ -402,6 +414,7 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
   <div class="main-wrap">
     <nav class="side" aria-label="Sections">
       <button class="side-btn active" data-section="links" type="button">Links</button>
+      <button class="side-btn" data-section="consent" type="button">Consent</button>
     </nav>
     <main class="content">
       <section id="section-links">
@@ -423,6 +436,22 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
           <div id="links-wrap">
             <div class="empty">Loading&hellip;</div>
           </div>
+        </div>
+      </section>
+
+      <section id="section-consent" style="display:none">
+        <div class="card">
+          <h2>Consent overview</h2>
+          <p class="desc">Cookie-consent decisions recorded by the Nexora CMP. Each record stores the choice, timestamp, policy version, IP address, user agent, and the page/domain where the decision was made (proof of consent).</p>
+          <div id="consent-stats" class="stat-row"></div>
+          <div id="consent-chart" class="chart-wrap"><div class="empty">Loading&hellip;</div></div>
+        </div>
+        <div class="card">
+          <div class="list-tools">
+            <span class="count">Recent records (last 7 days)</span>
+            <button id="consent-refresh" type="button">Refresh</button>
+          </div>
+          <div id="consent-records"><div class="empty">Loading&hellip;</div></div>
         </div>
       </section>
     </main>
@@ -466,7 +495,9 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
 
   var AUTH_API = 'https://8hxm0uu86k.execute-api.us-east-2.amazonaws.com';
   var LINK_API = 'https://8tz5t8akcd.execute-api.us-east-2.amazonaws.com';
+  var CONSENT_API = 'https://8gh6xn42gj.execute-api.us-east-2.amazonaws.com';
   var CREDS_KEY = 'nx.admin.creds';
+  var SHARED_CREDS_KEY = 'nexora.auth.credentials';
   var LOGIN_TRIES_KEY = 'nx.admin.tries';
   var MAX_TRIES = 5;
   var TRY_WINDOW_MS = 15 * 60 * 1000;
@@ -511,7 +542,42 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
   function clearCreds() {
     try { sessionStorage.removeItem(CREDS_KEY); } catch (e) {}
     try { localStorage.removeItem('nexora.auth.session'); } catch (e) {}
-    try { localStorage.removeItem('nexora.auth.credentials'); } catch (e) {}
+    try { localStorage.removeItem(SHARED_CREDS_KEY); } catch (e) {}
+  }
+  function sharedCreds() {
+    try { var raw = localStorage.getItem(SHARED_CREDS_KEY); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  // js/auth.js on other pages rotates the shared session token via /auth/refresh.
+  // Adopt the freshest token so the admin's captured token never goes stale.
+  function freshToken() {
+    if (!session) return null;
+    var sc = sharedCreds();
+    if (sc && sc.token && sc.username &&
+        String(sc.username).toLowerCase() === String(session.username).toLowerCase() &&
+        sc.token !== session.token) {
+      session.token = sc.token;
+      writeCreds(session);
+    }
+    return session ? session.token : null;
+  }
+  function refreshToken() {
+    if (!session) return Promise.resolve(false);
+    return fetch(AUTH_API + '/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: session.username, token: session.token })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (res.ok && res.data && res.data.token) {
+          session.token = res.data.token;
+          session.username = res.data.username || session.username;
+          writeCreds(session);
+          try { localStorage.setItem(SHARED_CREDS_KEY, JSON.stringify({ username: session.username, token: session.token })); } catch (e) {}
+          return true;
+        }
+        return false;
+      }).catch(function () { return false; });
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -577,6 +643,7 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
       resetTries();
       session = { username: res.data.username || u, token: res.data.token };
       writeCreds(session);
+      try { localStorage.setItem(SHARED_CREDS_KEY, JSON.stringify({ username: session.username, token: session.token })); } catch (e) {}
       loginPass.value = '';
       showApp();
     }).catch(function () {
@@ -602,30 +669,47 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
     }
   });
 
-  function adminFetch(method, body) {
+  function authRequest(url, method, body) {
     if (!session) { setState('login'); return Promise.reject(new Error('Not signed in')); }
-    var opts = {
-      method: method,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + session.token,
-        'X-Admin-Username': session.username
-      }
-    };
-    if (body) opts.body = JSON.stringify(body);
-    return fetch(LINK_API + '/admin/links', opts).then(function (r) {
-      return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
-    }).then(function (res) {
+    freshToken();
+    function attempt() {
+      var opts = {
+        method: method,
+        headers: {
+          'Authorization': 'Bearer ' + session.token,
+          'X-Admin-Username': session.username
+        }
+      };
+      if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+      return fetch(url, opts).then(function (r) {
+        return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+      });
+    }
+    function sessionEnded() {
+      clearCreds();
+      session = null;
+      setState('login');
+      loginErr.textContent = 'Session ended. Sign in again.';
+      throw new Error('Forbidden');
+    }
+    return attempt().then(function (res) {
       if (res.status === 403) {
-        clearCreds();
-        session = null;
-        setState('login');
-        loginErr.textContent = 'Session ended. Sign in again.';
-        throw new Error('Forbidden');
+        return refreshToken().then(function (ok) {
+          if (!ok) return sessionEnded();
+          return attempt().then(function (res2) {
+            if (res2.status === 403) return sessionEnded();
+            if (!res2.ok) throw new Error(res2.data && res2.data.error ? res2.data.error : 'Request failed');
+            return res2.data;
+          });
+        });
       }
       if (!res.ok) throw new Error(res.data && res.data.error ? res.data.error : 'Request failed');
       return res.data;
     });
+  }
+
+  function adminFetch(method, body) {
+    return authRequest(LINK_API + '/admin/links', method, body);
   }
 
   function loadLinks() {
@@ -793,6 +877,137 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
         editStatus.classList.add('err');
       })
       .finally(function () { editSave.disabled = false; });
+  });
+
+  /*  Consent section  */
+
+  var consentStatsEl = document.getElementById('consent-stats');
+  var consentChartEl = document.getElementById('consent-chart');
+  var consentRecordsEl = document.getElementById('consent-records');
+  var consentRefreshBtn = document.getElementById('consent-refresh');
+  var consentLoaded = false;
+
+  var sideBtns = Array.prototype.slice.call(document.querySelectorAll('.side-btn'));
+  var sectionEls = {
+    links: document.getElementById('section-links'),
+    consent: document.getElementById('section-consent')
+  };
+  sideBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var name = btn.getAttribute('data-section');
+      sideBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+      Object.keys(sectionEls).forEach(function (k) {
+        if (sectionEls[k]) sectionEls[k].style.display = k === name ? '' : 'none';
+      });
+      if (name === 'consent' && !consentLoaded) loadConsent();
+    });
+  });
+
+  function consentFetch(path) {
+    return authRequest(CONSENT_API + path, 'GET');
+  }
+
+  function loadConsent() {
+    consentLoaded = true;
+    if (!CONSENT_API) {
+      consentStatsEl.innerHTML = '';
+      consentChartEl.innerHTML = '<div class="empty">Consent API not configured. Run aws/consent-api/deploy.ps1, then paste the printed URL into CONSENT_API in admin.html and consentApiUrl in config.js.</div>';
+      consentRecordsEl.innerHTML = '<div class="empty">Not configured.</div>';
+      return;
+    }
+    consentChartEl.innerHTML = '<div class="empty">Loading&hellip;</div>';
+    consentRecordsEl.innerHTML = '<div class="empty">Loading&hellip;</div>';
+    consentFetch('/admin/consent/stats?days=30').then(function (data) {
+      renderConsentStats(data);
+      renderConsentChart(data.days || []);
+    }).catch(function (err) {
+      consentStatsEl.innerHTML = '';
+      consentChartEl.innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
+    });
+    consentFetch('/admin/consent/records?days=7&limit=100').then(function (data) {
+      renderConsentRecords(data.records || []);
+    }).catch(function (err) {
+      consentRecordsEl.innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
+    });
+  }
+
+  function renderConsentStats(data) {
+    var acc = (data.total && data.total.accepted) || 0;
+    var dec = (data.total && data.total.declined) || 0;
+    var total = acc + dec;
+    var rate = total ? Math.round((acc / total) * 100) : 0;
+    var month = (data.days || []).reduce(function (s, d) { return s + d.accepted + d.declined; }, 0);
+    consentStatsEl.innerHTML =
+      '<div class="stat-card ok"><div class="num">' + acc + '</div><div class="lbl">Accepted (all time)</div></div>' +
+      '<div class="stat-card bad"><div class="num">' + dec + '</div><div class="lbl">Declined (all time)</div></div>' +
+      '<div class="stat-card"><div class="num">' + rate + '%</div><div class="lbl">Acceptance rate</div></div>' +
+      '<div class="stat-card"><div class="num">' + month + '</div><div class="lbl">Decisions (30 days)</div></div>';
+  }
+
+  function renderConsentChart(days) {
+    var W = 940, H = 240, padL = 36, padB = 26, padT = 10, padR = 6;
+    var innerW = W - padL - padR, innerH = H - padT - padB;
+    var max = 1;
+    days.forEach(function (d) { max = Math.max(max, d.accepted + d.declined); });
+    var bw = innerW / Math.max(days.length, 1);
+    var bars = '';
+    days.forEach(function (d, i) {
+      var x = padL + i * bw;
+      var hAcc = (d.accepted / max) * innerH;
+      var hDec = (d.declined / max) * innerH;
+      var yAcc = padT + innerH - hAcc;
+      var yDec = yAcc - hDec;
+      bars += '<g><title>' + esc(d.date) + ': ' + d.accepted + ' accepted, ' + d.declined + ' declined</title>' +
+        '<rect x="' + (x + 1.5) + '" y="' + yAcc + '" width="' + Math.max(bw - 3, 1) + '" height="' + hAcc + '" fill="var(--ok)" rx="2"></rect>' +
+        '<rect x="' + (x + 1.5) + '" y="' + yDec + '" width="' + Math.max(bw - 3, 1) + '" height="' + hDec + '" fill="var(--danger)" rx="2"></rect>' +
+        '</g>';
+    });
+    var midIdx = Math.floor(days.length / 2);
+    var first = days[0] ? days[0].date.slice(5) : '';
+    var mid = days[midIdx] ? days[midIdx].date.slice(5) : '';
+    var last = days[days.length - 1] ? days[days.length - 1].date.slice(5) : '';
+    var axis =
+      '<text x="' + (padL - 6) + '" y="' + (padT + 4) + '" text-anchor="end" font-size="10" fill="var(--muted)">' + max + '</text>' +
+      '<text x="' + (padL - 6) + '" y="' + (padT + innerH) + '" text-anchor="end" font-size="10" fill="var(--muted)">0</text>' +
+      '<line x1="' + padL + '" y1="' + (padT + innerH + 0.5) + '" x2="' + (W - padR) + '" y2="' + (padT + innerH + 0.5) + '" stroke="var(--border)"></line>' +
+      '<text x="' + padL + '" y="' + (H - 8) + '" font-size="10" fill="var(--muted)">' + esc(first) + '</text>' +
+      '<text x="' + (padL + innerW / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + esc(mid) + '</text>' +
+      '<text x="' + (W - padR) + '" y="' + (H - 8) + '" text-anchor="end" font-size="10" fill="var(--muted)">' + esc(last) + '</text>';
+    consentChartEl.innerHTML =
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Daily consent decisions, last 30 days">' + axis + bars + '</svg>' +
+      '<div class="chart-legend"><span><span class="dot" style="background:var(--ok)"></span>Accepted</span>' +
+      '<span><span class="dot" style="background:var(--danger)"></span>Declined</span></div>';
+  }
+
+  function renderConsentRecords(records) {
+    if (!records.length) {
+      consentRecordsEl.innerHTML = '<div class="empty">No consent records in the last 7 days.</div>';
+      return;
+    }
+    var rows = records.map(function (r) {
+      var when = r.iso ? new Date(r.iso).toLocaleString() : '';
+      var tag = r.choice === 'accepted'
+        ? '<span class="tag" style="color:var(--ok)">accepted</span>'
+        : '<span class="tag" style="color:var(--danger)">declined</span>';
+      return '<tr>' +
+        '<td><small>' + esc(when) + '</small></td>' +
+        '<td>' + tag + '</td>' +
+        '<td><small>' + esc(r.ip || '') + '</small></td>' +
+        '<td><small>' + esc(r.domain || '') + '</small></td>' +
+        '<td><small>' + esc(r.page || '') + '</small></td>' +
+        '<td class="blockers"><small>' + esc(String(r.userAgent || '').slice(0, 80)) + '</small></td>' +
+        '</tr>';
+    }).join('');
+    consentRecordsEl.innerHTML = '<table class="links">' +
+      '<thead><tr><th>Time</th><th>Choice</th><th>IP</th><th>Domain</th><th>Page</th><th>User agent</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>';
+  }
+
+  if (consentRefreshBtn) consentRefreshBtn.addEventListener('click', loadConsent);
+
+  // When js/auth.js on another tab rotates the shared token, adopt it live.
+  window.addEventListener('storage', function (e) {
+    if (e.key === SHARED_CREDS_KEY && session) freshToken();
   });
 
   if (session && session.token && session.username) {

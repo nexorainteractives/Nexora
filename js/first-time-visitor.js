@@ -136,7 +136,8 @@
           document.cookie.split(';').forEach(function (c) {
             document.cookie = c.replace(/^ +/, '').replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/');
           });
-          const keep = [COOKIE_CONSENT_KEY, FIRST_VISIT_KEY];
+          // The CMP receipt survives the wipe: it is the proof of this choice.
+          const keep = [COOKIE_CONSENT_KEY, FIRST_VISIT_KEY, 'nexora_cmp_receipt'];
           Object.keys(localStorage).forEach(k => { if (!keep.includes(k)) localStorage.removeItem(k); });
         } catch (e) {}
       }
@@ -529,7 +530,7 @@
      STEP 3  COOKIES
       */
 
-  function buildCookieCard() {
+  function buildCookieCard(onDone) {
     selectedCookieOption = selectedCookieOption || 'accept';
 
     const card = document.createElement('div');
@@ -574,16 +575,50 @@
 
       const back = card.querySelector('#cookie-back');
       const next = card.querySelector('#cookie-next');
-      if (back) back.addEventListener('click', () => goToStep(2));
-      if (next) next.addEventListener('click', () => {
-        applyCookieConsent(selectedCookieOption === 'accept');
-        markAsVisited();
-        updateFill(TOTAL_STEPS); // fill to 100%
-        showCompletion();
-      });
+      if (onDone) {
+        // Standalone re-consent: no setup flow to go back to.
+        if (back) back.style.display = 'none';
+        if (next) next.addEventListener('click', () => {
+          const accepted = selectedCookieOption === 'accept';
+          if (window.NexoraCMP) window.NexoraCMP.record(accepted, { page: 'cookie-reconsent' });
+          applyCookieConsent(accepted);
+          onDone();
+        });
+      } else {
+        if (back) back.addEventListener('click', () => goToStep(2));
+        if (next) next.addEventListener('click', () => {
+          const accepted = selectedCookieOption === 'accept';
+          if (window.NexoraCMP) window.NexoraCMP.record(accepted, { page: 'first-time-setup' });
+          applyCookieConsent(accepted);
+          markAsVisited();
+          updateFill(TOTAL_STEPS); // fill to 100%
+          showCompletion();
+        });
+      }
     }, 0);
 
     return card;
+  }
+
+  /* 
+     COOKIE RE-CONSENT — standalone cookie card for returning visitors
+     with no recorded CMP receipt (same UI, no full setup)
+      */
+
+  function needsCookieReconsent() {
+    try { return !!(window.NexoraCMP && !window.NexoraCMP.hasDecision()); }
+    catch (e) { return false; }
+  }
+
+  function showCookieReconsent() {
+    if (document.getElementById('nexora-setup')) return;
+    const overlay = createAccountOverlay();
+    const card = buildCookieCard(() => fadeOutOverlay(overlay));
+    card.style.maxWidth = '480px';
+    card.style.width = '90%';
+    bindMouseTracking(card);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
   }
 
   /* 
@@ -833,12 +868,15 @@
 
     if (hasAccount()) {
       markAsVisited();
+      if (needsCookieReconsent()) showCookieReconsent();
       return;
     }
 
     if (isFirstVisit()) {
       showWelcomeChoice();
-    } else if (!hasAccount()) {
+    } else if (needsCookieReconsent()) {
+      showCookieReconsent();
+    } else {
       showAccountPromptModal(false);
     }
   }
@@ -853,6 +891,7 @@
     showModal: function () { showWelcomeChoice(); },
     showWelcomeChoiceModal: showWelcomeChoice,
     showAccountPromptModal: showAccountPromptModal,
+    showCookieReconsent: showCookieReconsent,
     isFirstVisit: isFirstVisit,
     hasAccount: hasAccount
   };

@@ -36,7 +36,7 @@ We use cookies to:
 | **Chatroom & AI Metadata** | Supports functionality, moderation, and safety of chatrooms and AI features | Session data, timestamps, message/activity counts | Varies by feature |
 | **Game Usage** | Saves and supports gameplay features | Gameplay activity, session length | Varies by feature |
 | **Advertising** | Delivers and measures advertising (TikTok Business Suite) | Ad interaction and conversion data | Up to 1 year |
-| **Consent Management** | Remembers your cookie preferences (Cookiebot) | Consent status/choices | Up to 1 year |
+| **Consent Management** | Remembers your cookie preferences (Nexora CMP, our first-party consent tool) | Consent status/choices, consent receipt | Up to 1 year |
 
 Essential cookies cannot be disabled through our consent tool because the Site cannot function properly without them. All other categories can be managed through the cookie preference tool described in Section 5.
 
@@ -47,17 +47,16 @@ Some cookies on the Site are placed by third-party service providers, including:
 
 - **Google Analytics** – usage analytics
 - **TikTok Business Suite** – advertising and marketing measurement
-- **Cookiebot** – cookie consent management
 - **Bitly** – link tracking, where links are shared or shortened through our Site
 - Our AI API providers, to the extent needed to support AI feature functionality
 - Other service providers as needed to operate and improve the Site
 
-These third parties may use cookies according to their own privacy and cookie policies, which we do not control.
+These third parties may use cookies according to their own privacy and cookie policies, which we do not control. Cookie consent itself is managed by our first-party Nexora CMP and is not shared with third parties.
 
 
 ## 5. Managing Your Cookie Preferences
 
-**Cookie consent tool:** When you first visit the Site, you will be presented with a cookie banner (powered by Cookiebot) where you can accept, reject, or customize non-essential cookies. You can change your preferences at any time through the cookie settings link available on the Site.
+**Cookie consent tool:** When you first visit the Site, you will be asked to accept or decline non-essential cookies through our first-party consent tool (the "Nexora CMP"). When you make a choice, we create a consent record containing your choice, the date and time, the version of the policies you agreed to, your IP address, your browser's user-agent string, and the page and domain where the choice was made. We keep these records as proof that we obtained — and honor — your consent. The record of your choice is treated as strictly necessary data and is retained even if you decline cookies, for as long as needed to demonstrate compliance.
 
 **Browser controls:** Most browsers let you block or delete cookies through their settings. Since the steps vary by browser, see your browser's help resources (e.g., for Chrome, Firefox, Safari, or Edge) for instructions.
 

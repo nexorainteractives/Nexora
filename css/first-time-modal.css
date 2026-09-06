@@ -534,8 +534,23 @@
 }
 
 .setup-option .opt-warn {
-  color: #f87171;
-  font-weight: 600;
+  color: rgba(200, 200, 200, 0.55);
+  font-weight: 500;
+}
+
+/* Cookie card: emphasize accept, mute decline */
+.setup-option[data-val="accept"] .opt-title {
+  color: #ffd94a;
+}
+
+.setup-option[data-val="decline"] .opt-title {
+  color: rgba(200, 200, 200, 0.6);
+}
+
+.setup-option[data-val="decline"] .opt-title::before {
+  content: '⚠';
+  margin-right: 6px;
+  color: #ffb74a;
 }
 
 .setup-option .opt-radio {

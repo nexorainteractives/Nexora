@@ -32,6 +32,7 @@ When you use the Site, we automatically collect:
 
 - Your IP address
 - Referrer data (the site or page that directed you to the Site)
+- Consent records (your cookie-consent choice, timestamp, policy version, IP address, browser user agent, and the page/domain where the choice was made)
 - Chatroom metadata (e.g., timestamps, message counts, room activity)
 - AI metadata (e.g., timestamps and technical/session data associated with AI feature usage)
 - Game usage logs (e.g., gameplay activity, session length, feature usage)
@@ -51,7 +52,7 @@ We and our service providers use cookies and similar tracking technologies for p
 - **Chatroom & AI metadata** – supporting moderation, safety, and functionality of chatrooms and AI features
 - **Game usage logs** – saving and improving gameplay features
 - **Advertising cookies** – via TikTok Business Suite, for marketing and ad measurement
-- **Consent management** – Cookiebot, to record and manage your cookie preferences
+- **Consent management** – our first-party Nexora CMP, which records and manages your cookie preferences; consent receipts (including IP address and user agent) are retained as proof of consent
 
 You can control cookies through your browser settings or the cookie consent tool on the Site. Disabling cookies may affect Site functionality, including staying logged in, saving game progress, or using chatrooms and AI features.
 
