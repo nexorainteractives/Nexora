@@ -4194,19 +4194,6 @@
     "display": true
   },
   {
-    "title": "Gorescript Classic",
-    "thumbnail": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/images/clgorescriptclassic.webp",
-    "file": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgorescriptclassic.html",
-    "tags": [
-      "Action",
-      "Arcade",
-      "Single Player"
-    ],
-    "description": "Engage in gory combat in this action-packed arcade game.",
-    "longDescription": "Engage in brutal and gory combat in this action-packed arcade game. Use a variety of weapons to eliminate enemies in intense and violent encounters. With a focus on fast-paced action, this game is for those who enjoy a more extreme arcade experience. Can you survive the gory onslaught?",
-    "display": true
-  },
-  {
     "title": "Gravity Mod",
     "thumbnail": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/images/clgravitymod.webp",
     "file": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clgravitymod.html",
