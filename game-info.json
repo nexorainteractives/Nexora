@@ -4441,32 +4441,6 @@
     "display": true
   },
   {
-    "title": "Happy Room",
-    "thumbnail": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/images/clhappyroom.webp",
-    "file": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhappyroom.html",
-    "tags": [
-      "Puzzle",
-      "Casual",
-      "Single Player"
-    ],
-    "description": "Solve puzzles to make the room happy in this casual puzzle game.",
-    "longDescription": "Solve puzzles to make the room happy in this casual puzzle game. Each level presents a new challenge, requiring you to think creatively and strategically. With simple controls and increasing difficulty, this game offers a satisfying puzzle experience. Can you make the room happy?",
-    "display": true
-  },
-  {
-    "title": "Happy Wheels",
-    "thumbnail": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/images/clhappywheels.webp",
-    "file": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhappywheels.html",
-    "tags": [
-      "Action",
-      "Arcade",
-      "Single Player"
-    ],
-    "description": "A dark comedy game where you control characters in various vehicles and cause mayhem.",
-    "longDescription": "A dark comedy game where you control characters in various vehicles and cause mayhem. Drive, crash, and flip your way through levels filled with obstacles and enemies. With over-the-top violence and humor, this game offers a unique and entertaining experience. Can you cause the most mayhem?",
-    "display": true
-  },
-  {
     "title": "Hardware Tycoon",
     "thumbnail": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/images/clhardwaretycoon.webp",
     "file": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clhardwaretycoon.html",
