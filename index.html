@@ -1,12 +1,11 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en" class="app-shell">
 <head>
-  <script src="/js/posthog-init.js"></script>
   <meta charset="UTF-8" />
   <meta name="referrer" content="no-referrer-when-downgrade" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Nexora</title>
-  <meta name="description" content="Nexora Learning Hub â€” interactive educational tools and tutorials for middle and high school students." />
+  <meta name="description" content="Nexora Learning Hub — interactive educational tools and tutorials for middle and high school students." />
   <link rel="canonical" href="https://thenexoraproject.xyz/" />
 
   <!-- Preconnect to critical origins -->
@@ -15,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
 
-  <link rel="icon" type="image/png" id="favicon" href="https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png">
+  <link rel="icon" type="image/png" id="favicon" href="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png">
 
   <!-- Critical CSS first -->
   <link rel="stylesheet" href="/css/_tokens.css" />
@@ -23,20 +22,6 @@
 
   <script src="/config.js?v=7"></script>
   <script src="/js/nexora-boot.js"></script>
-
-  <!-- BareMux: loaded globally so the SW can get SharedWorker ports from any page -->
-  <script src="/s/baremux/index.js"></script>
-  <script>
-    // Create BareMux connection early â€” this sets up the SW message listener
-    // so the service worker can obtain a SharedWorker port on demand.
-    (function() {
-      try {
-        if (typeof BareMux !== 'undefined' && typeof _CONFIG !== 'undefined' && _CONFIG.proxy) {
-          new BareMux.BareMuxConnection(_CONFIG.proxy.baremuxWorker);
-        }
-      } catch(e) { /* ignore â€” proxy not needed on this page */ }
-    })();
-  </script>
 
   <!-- Fonts with preload for faster rendering -->
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" />
@@ -116,7 +101,7 @@
     "@type": "EducationalOrganization",
     "name": "Nexora Learning Hub",
     "url": "https://thenexoraproject.xyz",
-    "logo": "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png",
+    "logo": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png",
     "description": "An online platform offering interactive educational tools and tutorials for students.",
     "foundingDate": "2025",
     "address": {
@@ -148,22 +133,20 @@
     <aside class="sidebar" aria-label="Main navigation">
       <div class="sidebar-glow"></div>
       <div class="sidebar-title">
-        <img src="https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png" alt="Nexora Logo" width="40" height="40" decoding="async" />
+        <img src="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png" alt="Nexora Logo" width="40" height="40" decoding="async" />
         <span>Nexora</span>
       </div>
       <nav aria-label="Primary">
         <a href="#" data-route="/home"><i class="fas fa-home" aria-hidden="true"></i><span>Home</span></a>
         <a href="#" data-route="/games"><i class="fas fa-gamepad" aria-hidden="true"></i><span>Games</span></a>
-        <a href="#" data-route="/apps" hidden aria-hidden="true"><i class="fas fa-th-large" aria-hidden="true"></i><span>Apps</span></a>
-        <a href="#" data-route="/proxy" hidden aria-hidden="true"><i class="fas fa-globe" aria-hidden="true"></i><span>Proxy</span></a>
         <a href="#" data-route="/chatbot"><i class="fas fa-robot" aria-hidden="true"></i><span>Assistant</span></a>
         <a href="#" data-route="/chatroom"><i class="fas fa-comments" aria-hidden="true"></i><span>Circles</span></a>
         <a href="https://bit.ly/nexlinkfinder" target="_blank" rel="noopener noreferrer"><i class="fas fa-search" aria-hidden="true"></i><span>Link Finder</span></a>
-        <a href="#" data-route="/settings" class="settings"><i class="fas fa-cog" aria-hidden="true"></i><span>Settings</span></a>
       </nav>
       <div class="sidebar-bottom">
         <a href="https://discord.com/invite/wSBXKbGepr" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord" aria-hidden="true"></i><span>Discord</span></a>
-        <a href="#" data-route="/settings?section=misc"><i class="fas fa-user" aria-hidden="true"></i><span>Account</span></a>
+        <a href="#" data-route="/settings" class="settings"><i class="fas fa-cog" aria-hidden="true"></i><span>Settings</span></a>
+        <a href="#" data-route="/account"><i class="fas fa-user" aria-hidden="true"></i><span>Account</span></a>
       </div>
     </aside>
 
@@ -181,40 +164,17 @@
   </div>
 
   <script>
-  // Register SW on every page load and force-update stale workers
+  // The proxy service worker has been removed. Unregister any stale worker
+  // and clear its caches left over from previous versions on this browser.
   if ('serviceWorker' in navigator) {
-    // Auto-reload when a new service worker activates.
-    // The guard prevents an infinite reload loop: the new SW sends its
-    // version, and we only reload if the page hasn't already reloaded for
-    // that version.
-    var _swReloadedKey = 'nexora_sw_reloaded';
-    navigator.serviceWorker.addEventListener('message', function(event) {
-      if (event.data && event.data.type === 'SW_UPDATED') {
-        var reloadedFor = sessionStorage.getItem(_swReloadedKey);
-        if (reloadedFor === event.data.version) return; // already reloaded for this version
-        sessionStorage.setItem(_swReloadedKey, event.data.version);
-        console.log('New service worker version', event.data.version, 'â€” reloading page');
-        window.location.reload();
-      }
-    });
-
-    navigator.serviceWorker.register('/sw.js').then(function(reg) {
-      // Immediately check for a newer sw.js from the server
-      reg.update().catch(function() {});
-      // When a new SW is found and installed, take over immediately
-      reg.addEventListener('updatefound', function() {
-        var newWorker = reg.installing;
-        if (newWorker) {
-          newWorker.addEventListener('statechange', function() {
-            if (newWorker.state === 'activated') {
-              console.log('Service worker updated â€” new version active');
-            }
-          });
-        }
-      });
-    }).catch(function(err) {
-      console.warn('SW registration failed:', err);
-    });
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      regs.forEach(function(reg) { reg.unregister().catch(function() {}); });
+    }).catch(function() {});
+    if (window.caches && caches.keys) {
+      caches.keys().then(function(keys) {
+        keys.forEach(function(k) { caches.delete(k).catch(function() {}); });
+      }).catch(function() {});
+    }
   }
   </script>
   <script src="/js/auth.js"></script>
@@ -222,6 +182,7 @@
   <script src="/js/app.js"></script>
   <script src="/js/mouse-tracking.js"></script>
   <script src="/js/nexora-notify.js"></script>
+  <script src="/js/nexora-cmp.js" defer></script>
   <script src="/js/first-time-visitor.js" defer></script>
   <script src="/js/lag-detector.js" defer></script>
   <script src="/js/nexlink-promo.js" defer></script>
@@ -244,7 +205,7 @@
             var tmp = games[i]; games[i] = games[j]; games[j] = tmp;
           }
 
-          // Shared pool â€” each card pulls the next game
+          // Shared pool — each card pulls the next game
           var poolIdx = 0;
           function nextGame() {
             return poolIdx < games.length ? games[poolIdx++] : null;
@@ -578,19 +539,19 @@
 
   <script>
     const LOGO_MAP = {
-      'midnight-amber': 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png',
-      'midnight-blueberry': 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-blueberry.png',
-      'midnight-grape': 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-grape.png'
+      'midnight-amber': 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png',
+      'midnight-blueberry': 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-blueberry.png',
+      'midnight-grape': 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-grape.png'
     };
 
     const FAVICON_MAP = {
-      'midnight-amber': 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png',
-      'midnight-blueberry': 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-blueberry.png',
-      'midnight-grape': 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-grape.png'
+      'midnight-amber': 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png',
+      'midnight-blueberry': 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-blueberry.png',
+      'midnight-grape': 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-grape.png'
     };
 
-    const DEFAULT_LOGO = 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png';
-    const DEFAULT_FAVICON = 'https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png';
+    const DEFAULT_LOGO = 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png';
+    const DEFAULT_FAVICON = 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png';
 
     function updateLogoAndFavicon() {
       const logo = document.querySelector('.sidebar-title img');
@@ -655,7 +616,7 @@
       return null;
     }
 
-    // â”€â”€ Maintenance Mode / Re-Release Countdown â”€â”€
+    // ── Maintenance Mode / Re-Release Countdown ──
     // Nexora reawakens: August 5th, 5:00 PM CDT (UTC-5).
     var RELEASE_AT = new Date('2026-08-05T17:00:00-05:00').getTime();
 
@@ -663,7 +624,7 @@
       s = s || {};
       if (isLocalhost) return; // never block on localhost
       if (s.maintenanceMode !== 'true') return;
-      if (Date.now() >= RELEASE_AT) return; // release time reached â€” site is live
+      if (Date.now() >= RELEASE_AT) return; // release time reached — site is live
 
       // Let admins through
       function checkAdmin() {
@@ -672,7 +633,7 @@
 
       // If auth hasn't resolved yet, wait for it
       function tryBlock() {
-        if (checkAdmin()) return; // admin â€” don't block
+        if (checkAdmin()) return; // admin — don't block
 
         // Create full-screen overlay that blocks everything
         var overlay = document.createElement('div');
@@ -703,7 +664,7 @@
           if (link) { e.preventDefault(); e.stopImmediatePropagation(); }
         }, true);
 
-        // â”€â”€ Live countdown â”€â”€
+        // ── Live countdown ──
         var units = {};
         overlay.querySelectorAll('.mnt-num').forEach(function(el) {
           units[el.getAttribute('data-unit')] = el;
@@ -755,7 +716,7 @@
       }
     }
 
-    // â”€â”€ Announcement Notifications (unified) â”€â”€
+    // ── Announcement Notifications (unified) ──
     function handleAnnouncements(list) {
       list = list || [];
       if (!list.length) return;

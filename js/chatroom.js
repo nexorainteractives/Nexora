@@ -8,16 +8,12 @@
     let currentRoomCode = '';
     let isRestoringState = false;
     let roomUsers = []; // Track users in the current room
-    let pendingUsers = []; // Track users waiting for approval
-    let approvalTimers = {}; // Track auto-kick timers for pending users
     let roomValidationTimeout = null; // Track room validation for join attempts
     let roomOwner = ''; // Track who created the room
     let userJoinTimes = {}; // Track when each user joined
-    let isPendingApproval = false; // Track if current user is waiting for approval
     let myConnectionId = null; // Store our WebSocket connection ID
     let presenceAnnouncedTo = new Set(); // Track users we've already announced presence to
     const PUBLIC_ROOM_CODE = '000000'; // Special room code for public chat - using 6-digit format required by server
-    const APPROVAL_TIMEOUT = 60000; // 60 seconds for host to respond
 
     const CHATROOM_STATE_KEY = 'nexora_circle_state';
     const USERNAME_COOKIE_KEY = 'nexora_circle_username';
@@ -462,28 +458,13 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
     
     ws.onopen = () => {
         _wsOpened = true;
-                const joinStatus = (isJoining && currentRoomCode !== PUBLIC_ROOM_CODE) ? 'PENDING' : 'ACTIVE';
-        
+
         ws.send(JSON.stringify({
             action: 'joinRoom',
             roomCode: currentRoomCode,
             username: currentUsername,
-            status: joinStatus
+            status: 'ACTIVE'
         }));
-                if (isJoining && currentRoomCode !== PUBLIC_ROOM_CODE) {
-                        setTimeout(() => {
-                ws.send(JSON.stringify({
-                    action: 'sendMessage',
-                    roomCode: currentRoomCode,
-                    username: currentUsername,
-                    message: `::JOIN_REQUEST::${currentUsername}`
-                }));
-
-                showWaitingScreen();
-            }, 200);
-            
-            return; // Don't proceed with normal join flow yet
-        }
 
         if (!roomUsers.includes(currentUsername)) {
             roomUsers = [currentUsername];
@@ -555,7 +536,6 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
 
                     document.getElementById('chatScreen').classList.remove('active');
                     document.getElementById('loginScreen').classList.remove('hidden');
-                    hideWaitingScreen(); // Hide waiting screen if shown
                     joinPublicChat();
 
                     setTimeout(() => {
@@ -570,7 +550,6 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
 
                     document.getElementById('chatScreen').classList.remove('active');
                     document.getElementById('loginScreen').classList.remove('hidden');
-                    hideWaitingScreen(); // Hide waiting screen if shown
                     showJoinForm();
 
                     setTimeout(() => {
@@ -597,59 +576,6 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
                         return;
         }
 
-        // Handle room closed by admin
-        if (data.type === 'room_closed') {
-            if (ws) { ws.onclose = null; ws.close(); ws = null; }
-            const chatScreen = document.getElementById('chatScreen');
-            if (chatScreen) {
-                const overlay = document.createElement('div');
-                overlay.className = 'room-closed-overlay';
-                overlay.innerHTML = `
-                    <div class="room-closed-card">
-                        <div class="room-closed-icon"><i class="fas fa-door-closed"></i></div>
-                        <h2>Room Closed</h2>
-                        <p>This room has been closed by an administrator.</p>
-                        <p class="room-closed-admin">Closed by <strong>Administrator</strong></p>
-                        <button class="room-closed-btn" onclick="this.closest('.room-closed-overlay').remove(); leaveChat();">Return to Lobby</button>
-                    </div>
-                `;
-                chatScreen.appendChild(overlay);
-            }
-            roomUsers = [];
-            currentUsername = '';
-            currentRoomCode = '';
-            roomOwner = '';
-            userJoinTimes = {};
-            presenceAnnouncedTo.clear();
-            return;
-        }
-
-        // Handle kicked by admin
-        if (data.type === 'kicked') {
-            if (ws) { ws.onclose = null; ws.close(); ws = null; }
-            const chatScreen = document.getElementById('chatScreen');
-            if (chatScreen) {
-                const overlay = document.createElement('div');
-                overlay.className = 'room-closed-overlay';
-                overlay.innerHTML = `
-                    <div class="room-closed-card">
-                        <div class="room-closed-icon"><i class="fas fa-user-slash"></i></div>
-                        <h2>Kicked</h2>
-                        <p>You have been kicked from this room by an administrator.</p>
-                        <button class="room-closed-btn" onclick="this.closest('.room-closed-overlay').remove(); leaveChat();">Return to Lobby</button>
-                    </div>
-                `;
-                chatScreen.appendChild(overlay);
-            }
-            roomUsers = [];
-            currentUsername = '';
-            currentRoomCode = '';
-            roomOwner = '';
-            userJoinTimes = {};
-            presenceAnnouncedTo.clear();
-            return;
-        }
-
         // Handle server error messages (have message but no username)
         if (data.message && !data.username) {
             console.warn('[Chatroom] Server message:', data.message);
@@ -664,72 +590,6 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
         if (data.message && data.username) {
             const username = data.username;
             const messageText = data.message;
-
-            if (messageText.startsWith('::JOIN_REQUEST::')) {
-                const requester = messageText.split('::JOIN_REQUEST::')[1];
-                                if (currentUsername === roomOwner) {
-                    showApprovalModal(requester);
-                }
-                return;
-            }
-
-            if (messageText.startsWith('::APPROVED::')) {
-                const parts = messageText.split('::');
-                const approvedUser = parts[2];
-                const owner = parts[3] || '';
-                                
-                if (currentUsername === approvedUser) {
-
-                    hideWaitingScreen();
-                    isPendingApproval = false;
-
-                    if (owner) {
-                        roomOwner = owner;
-                    }
-
-                    ws.send(JSON.stringify({
-                        action: 'updateStatus',
-                        roomCode: currentRoomCode,
-                        username: currentUsername,
-                        status: 'ACTIVE'
-                    }));
-
-                    if (!roomUsers.includes(currentUsername)) {
-                        roomUsers = [currentUsername];
-                        userJoinTimes[currentUsername] = Date.now();
-                    }
-
-                    setTimeout(() => {
-                        if (ws && ws.readyState === WebSocket.OPEN) {
-                            ws.send(JSON.stringify({
-                                action: 'sendMessage',
-                                roomCode: currentRoomCode,
-                                username: currentUsername,
-                                message: `::PRESENCE::${roomOwner}::${userJoinTimes[currentUsername]}`
-                            }));
-                        }
-                    }, 300);
-                    
-                    showChatScreen();
-                }
-                return;
-            }
-
-            if (messageText.startsWith('::DENIED::')) {
-                const deniedUser = messageText.split('::DENIED::')[1];
-                                
-                if (currentUsername === deniedUser) {
-                    hideWaitingScreen();
-                    if (window.NexoraNotify) NexoraNotify.error('Your request to join was declined by the host.');
-                    if (ws) {
-                        ws.close();
-                    }
-                    showChoiceScreen();
-                    document.getElementById('loginScreen').classList.remove('hidden');
-                    document.getElementById('chatScreen').classList.remove('active');
-                }
-                return;
-            }
 
             if (messageText.startsWith('::PRESENCE::')) {
                 const parts = messageText.split('::');
@@ -824,22 +684,6 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
                     if (username !== currentUsername) {
                         addSystemMessage(`${username} left the chat`);
                     }
-                }
-                return; // Don't display this message
-            }
-
-            if (messageText.startsWith('::KICK::')) {
-                const kickedUsername = messageText.split('::KICK::')[1];
-                                if (kickedUsername === currentUsername) {
-                    if (window.NexoraNotify) NexoraNotify.error('You have been kicked from the circle.');
-                    leaveChat();
-                    return;
-                }
-                if (roomUsers.includes(kickedUsername)) {
-                    roomUsers = roomUsers.filter(u => u !== kickedUsername);
-                    delete userJoinTimes[kickedUsername];
-                    updateUsersList();
-                    addSystemMessage(`${kickedUsername} was kicked from the chat`);
                 }
                 return; // Don't display this message
             }
@@ -1116,65 +960,6 @@ function updateUsersList() {
         
     const isPublicChat = currentRoomCode === PUBLIC_ROOM_CODE;
     
-    // Show pending users first (only for room owner in private rooms, NOT public chat)
-    if (currentUsername === roomOwner && pendingUsers.length > 0 && !isPublicChat) {
-        pendingUsers.forEach((user) => {
-            const userDiv = document.createElement('div');
-            userDiv.className = 'user-item pending-user';
-            
-            const usernameSpan = document.createElement('span');
-            usernameSpan.className = 'user-name pending-name';
-            usernameSpan.textContent = user;
-            userDiv.appendChild(usernameSpan);
-            
-            // Create countdown timer display
-            const countdownSpan = document.createElement('span');
-            countdownSpan.className = 'approval-countdown';
-            countdownSpan.id = `countdown-${user}`;
-            
-            // Calculate remaining time
-            if (approvalTimers[user]) {
-                const elapsed = Date.now() - approvalTimers[user].startTime;
-                const remaining = Math.max(0, Math.ceil((APPROVAL_TIMEOUT - elapsed) / 1000));
-                countdownSpan.textContent = `${remaining}s`;
-                
-                // Start interval to update countdown
-                if (approvalTimers[user].interval) {
-                    clearInterval(approvalTimers[user].interval);
-                }
-                approvalTimers[user].interval = setInterval(() => {
-                    const countdownEl = document.getElementById(`countdown-${user}`);
-                    if (countdownEl) {
-                        const elapsed = Date.now() - approvalTimers[user].startTime;
-                        const remaining = Math.max(0, Math.ceil((APPROVAL_TIMEOUT - elapsed) / 1000));
-                        countdownEl.textContent = `${remaining}s`;
-                    }
-                }, 1000);
-            } else {
-                countdownSpan.textContent = '60s';
-            }
-            
-            userDiv.appendChild(countdownSpan);
-            
-            // Create Allow button
-            const allowBtn = document.createElement('button');
-            allowBtn.className = 'allow-button';
-            allowBtn.textContent = 'Allow';
-            allowBtn.onclick = () => approveUser(user);
-            userDiv.appendChild(allowBtn);
-            
-            // Create Deny button (optional, small X button)
-            const denyBtn = document.createElement('button');
-            denyBtn.className = 'deny-inline-button';
-            denyBtn.textContent = '✕';
-            denyBtn.title = 'Deny';
-            denyBtn.onclick = () => denyUser(user);
-            userDiv.appendChild(denyBtn);
-            
-            usersList.appendChild(userDiv);
-        });
-    }
-    
     // Sort users: owner first, then current user, then others
     const sortedUsers = [...roomUsers].sort((a, b) => {
         // Owner always first
@@ -1213,69 +998,8 @@ function updateUsersList() {
         
         userDiv.appendChild(usernameSpan);
 
-
-
-
-        const canKick = user !== currentUsername && 
-                        !isPublicChat && 
-                        currentUsername === roomOwner && 
-                        user !== roomOwner;
-        
-        if (canKick) {
-            const kickBtn = document.createElement('button');
-            kickBtn.className = 'kick-button';
-            kickBtn.textContent = 'Kick';
-            kickBtn.onclick = () => kickUser(user);
-            userDiv.appendChild(kickBtn);
-                    }
-        
         usersList.appendChild(userDiv);
     });
-}
-
-function kickUser(username) {
-    // No kicking in public chat
-    if (currentRoomCode === PUBLIC_ROOM_CODE) {
-        if (window.NexoraNotify) NexoraNotify.warning('Kicking is not allowed in the public circle.');
-        return;
-    }
-
-    if (currentUsername !== roomOwner) {
-        if (window.NexoraNotify) NexoraNotify.warning('Only the circle owner can kick users.');
-        return;
-    }
-    
-    if (username === roomOwner) {
-        if (window.NexoraNotify) NexoraNotify.warning('Cannot kick the circle owner.');
-        return;
-    }
-    
-    if (!confirm(`Are you sure you want to kick ${username}?`)) {
-        return;
-    }
-    
-    if (ws && ws.readyState === WebSocket.OPEN) {
-
-        ws.send(JSON.stringify({
-            action: 'sendMessage',
-            roomCode: currentRoomCode,
-            username: currentUsername,
-            message: `::KICK::${username}`
-        }));
-
-        roomUsers = roomUsers.filter(u => u !== username);
-        updateUsersList();
-        addSystemMessage(`${username} was kicked from the chat`);
-
-        ws.send(JSON.stringify({
-            action: 'kickUser',
-            roomCode: currentRoomCode,
-            kickedUsername: username,
-            kickerUsername: currentUsername
-        }));
-    } else {
-        if (window.NexoraNotify) NexoraNotify.error('Not connected. Cannot kick user.');
-    }
 }
 
 function escapeHtml(text) {
@@ -1288,153 +1012,6 @@ function handleKeyPress(event) {
     if (event.key === 'Enter') {
         sendMessage();
     }
-}
-
-let currentPendingUser = null;
-let waitingTimerInterval = null;
-let approvalQueue = []; // Queue for multiple simultaneous join requests
-
-function showApprovalModal(username) {
-    // Add to pending users list
-    if (!pendingUsers.includes(username)) {
-        pendingUsers.push(username);
-    }
-
-    // Start countdown timer for auto-deny
-    approvalTimers[username] = {
-        timeout: setTimeout(() => {
-            autoDenyUser(username);
-        }, APPROVAL_TIMEOUT),
-        startTime: Date.now()
-    };
-
-    // Update the users list to show pending user
-    updateUsersList();
-}
-
-function approveUser(username) {
-    if (!username || !pendingUsers.includes(username)) return;
-
-    if (approvalTimers[username]) {
-        clearTimeout(approvalTimers[username].timeout);
-        clearInterval(approvalTimers[username].interval);
-        delete approvalTimers[username];
-    }
-
-    pendingUsers = pendingUsers.filter(u => u !== username);
-
-    if (!roomUsers.includes(username)) {
-        roomUsers.push(username);
-        userJoinTimes[username] = Date.now();
-        updateUsersList();
-    }
-
-    if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-            action: 'sendMessage',
-            roomCode: currentRoomCode,
-            username: currentUsername,
-            message: `::APPROVED::${username}::${roomOwner}`
-        }));
-        
-        addSystemMessage(`${username} joined the chat`);
-    }
-}
-
-function denyUser(username) {
-    if (!username || !pendingUsers.includes(username)) return;
-
-    if (approvalTimers[username]) {
-        clearTimeout(approvalTimers[username].timeout);
-        clearInterval(approvalTimers[username].interval);
-        delete approvalTimers[username];
-    }
-
-    pendingUsers = pendingUsers.filter(u => u !== username);
-    updateUsersList();
-
-    if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-            action: 'sendMessage',
-            roomCode: currentRoomCode,
-            username: currentUsername,
-            message: `::DENIED::${username}`
-        }));
-    }
-}
-
-function autoDenyUser(username) {
-    pendingUsers = pendingUsers.filter(u => u !== username);
-    
-    if (approvalTimers[username]) {
-        clearInterval(approvalTimers[username].interval);
-        delete approvalTimers[username];
-    }
-    
-    updateUsersList();
-
-    if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-            action: 'sendMessage',
-            roomCode: currentRoomCode,
-            username: currentUsername,
-            message: `::DENIED::${username}`
-        }));
-    }
-}
-
-function showWaitingScreen() {
-    isPendingApproval = true;
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('chatScreen').classList.remove('active');
-    
-    const waitingScreen = document.getElementById('waitingScreen');
-    if (waitingScreen) {
-        waitingScreen.style.display = 'flex';
-    }
-
-    let timeLeft = 60;
-    const timerDisplay = document.getElementById('waitingTimer');
-    
-    waitingTimerInterval = setInterval(() => {
-        timeLeft--;
-        if (timerDisplay) {
-            timerDisplay.textContent = timeLeft;
-        }
-        
-        if (timeLeft <= 0) {
-            clearInterval(waitingTimerInterval);
-            hideWaitingScreen();
-            if (window.NexoraNotify) NexoraNotify.warning('Your request timed out. The host did not respond.');
-            if (ws) {
-                ws.close();
-            }
-            showChoiceScreen();
-            document.getElementById('loginScreen').classList.remove('hidden');
-        }
-    }, 1000);
-}
-
-function hideWaitingScreen() {
-    if (waitingTimerInterval) {
-        clearInterval(waitingTimerInterval);
-        waitingTimerInterval = null;
-    }
-    
-    const waitingScreen = document.getElementById('waitingScreen');
-    if (waitingScreen) {
-        waitingScreen.style.display = 'none';
-    }
-}
-
-function cancelJoinRequest() {
-    hideWaitingScreen();
-    if (ws) {
-        ws.close();
-    }
-    showChoiceScreen();
-    document.getElementById('loginScreen').classList.remove('hidden');
-    document.getElementById('chatScreen').classList.remove('active');
 }
 
 function redirectToCreateAccount() {
@@ -1503,11 +1080,7 @@ function continueAsGuest() {
     window.sendMessage = sendMessage;
     window.handleKeyPress = handleKeyPress;
     window.toggleRoomCodeOverlay = toggleRoomCodeOverlay;
-    window.kickUser = kickUser;
     window.leaveChat = leaveChat;
-    window.approveUser = approveUser;
-    window.denyUser = denyUser;
-    window.cancelJoinRequest = cancelJoinRequest;
     window.redirectToCreateAccount = redirectToCreateAccount;
     window.continueAsGuest = continueAsGuest;
 

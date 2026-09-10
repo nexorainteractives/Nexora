@@ -1,8 +1,7 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <script src="/js/storage-shim.js"></script>
-  <script src="/js/posthog-init.js"></script>
   <script>
     if (window.location.pathname.endsWith('/settings.html')) {
       const params = window.location.search;
@@ -23,8 +22,7 @@
   <title>Settings</title>
   <link rel="stylesheet" href="/css/_tokens.css" />
   <link rel="stylesheet" href="/css/settings.css" />
-  <link rel="stylesheet" href="/css/auth.css" />
-  <link rel="icon" type="image/png" id="favicon" href="https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/logos/nexora-amber.png">
+  <link rel="icon" type="image/png" id="favicon" href="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png">
 </head>
 <body>
   <div class="settings-root" id="settingsRoot" aria-live="polite">
@@ -171,7 +169,7 @@
                   <div style="flex:1;">
                     <div style="font-weight: 600; color: var(--settings-accent); font-size: 15px;">Backdrop Blur</div>
                     <div class="description" style="margin-top:4px;">Frosted glass background blur effects</div>
-                    <div id="blurEdgeNote" style="display:none;margin-top:5px;font-size:12px;color:var(--settings-muted,#888);">Disabled on Microsoft Edge â€” not supported.</div>
+                    <div id="blurEdgeNote" style="display:none;margin-top:5px;font-size:12px;color:var(--settings-muted,#888);">Disabled on Microsoft Edge — not supported.</div>
                   </div>
                   <div class="toggle" tabindex="0" role="switch" aria-checked="true" id="blurToggle" aria-label="Toggle backdrop blur">
                     <input id="blurInput" type="checkbox" aria-hidden="true" />
@@ -211,7 +209,7 @@
                 </div>
               </div>
               <div id="auto-cloak-status" style="margin-top:12px;padding:12px;border-radius:8px;background:var(--settings-panel-2);display:none;">
-                <p style="margin:0;color:var(--settings-accent);font-weight:600;">âœ“ Auto-Cloaking Active</p>
+                <p style="margin:0;color:var(--settings-accent);font-weight:600;">✓ Auto-Cloaking Active</p>
                 <p class="description" style="margin:6px 0 0 0;">The next time you visit this site's URL, it will automatically open in about:blank.</p>
               </div>
             </div>
@@ -281,7 +279,7 @@
               </div>
 
               <div id="panic-status" style="margin-top:12px;padding:12px;border-radius:8px;background:var(--settings-panel-2);display:none;">
-                <p style="margin:0;color:var(--settings-accent);font-weight:600;">âœ“ Panic Button Active</p>
+                <p style="margin:0;color:var(--settings-accent);font-weight:600;">✓ Panic Button Active</p>
                 <p class="description" style="margin:6px 0 0 0;">Press <span id="panic-key-display" style="font-weight:600;color:var(--settings-accent);"></span> to instantly redirect.</p>
               </div>
             </div>
@@ -293,77 +291,194 @@
             <h2>Legal</h2>
             <p class="description">Policies and links related to privacy and cookies for this project.</p>
 
-            <div class="subsection" aria-hidden="false" style="padding:10px;">
-              <div class="policy-block" role="region" aria-labelledby="terms-title">
-                <div class="policy-info">
-                  <p id="terms-title" class="policy-title">Terms of Use</p>
-                  <p class="policy-desc">The binding agreement that governs your use of Nexora, including acceptable use, liability limits, and dispute resolution.</p>
+            <div class="subsection" style="padding:10px;">
+              <div class="partner-list">
+                <div class="policy-block" role="region" aria-labelledby="terms-title">
+                  <div class="policy-info">
+                    <p id="terms-title" class="policy-title">Terms of Use</p>
+                    <p class="policy-desc">The binding agreement that governs your use of Nexora, including acceptable use, liability limits, and dispute resolution.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="/legal.html?doc=terms-of-use" data-legal-doc="terms-of-use" aria-label="Open Terms of Use">
+                      <span>Open</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                    </a>
+                  </div>
                 </div>
-                <div class="policy-actions">
-                  <a class="policy-btn" role="button" href="/legal/terms-of-use.html" target="_blank" rel="noopener noreferrer" aria-label="Open Terms of Use">
-                    <span>Open</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                  </a>
+
+                <div class="policy-block" role="region" aria-labelledby="privacy-title">
+                  <div class="policy-info">
+                    <p id="privacy-title" class="policy-title">Privacy Policy</p>
+                    <p class="policy-desc">Read the project's Privacy Policy to learn what data is collected, how it is used, and your rights regarding personal information.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="/legal.html?doc=privacy-policy" data-legal-doc="privacy-policy" aria-label="Open Privacy Policy">
+                      <span>Open</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="cookie-title">
+                  <div class="policy-info">
+                    <p id="cookie-title" class="policy-title">Cookie Policy</p>
+                    <p class="policy-desc">View the Cookie Policy to understand what cookies are used, why they are stored, and how you can manage cookie preferences.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="/legal.html?doc=cookies" data-legal-doc="cookies" aria-label="Open Cookie Policy">
+                      <span>Open</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="disclaimer-title">
+                  <div class="policy-info">
+                    <p id="disclaimer-title" class="policy-title">Disclaimer</p>
+                    <p class="policy-desc">Read the Disclaimer to understand the limitations of liability and other important legal notices for using this project.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="/legal.html?doc=disclaimer" data-legal-doc="disclaimer" aria-label="Open Disclaimer">
+                      <span>Open</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="dmca-title">
+                  <div class="policy-info">
+                    <p id="dmca-title" class="policy-title">DMCA Policy</p>
+                    <p class="policy-desc">View the DMCA Policy to understand copyright infringement procedures and how to submit takedown requests.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="/legal.html?doc=dmca-policy" data-legal-doc="dmca-policy" aria-label="Open DMCA Policy">
+                      <span>Open</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                    </a>
+                  </div>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div style="height:12px;"></div>
-
-              <div class="policy-block" role="region" aria-labelledby="privacy-title">
-                <div class="policy-info">
-                  <p id="privacy-title" class="policy-title">Privacy Policy</p>
-                  <p class="policy-desc">Read the project's Privacy Policy to learn what data is collected, how it is used, and your rights regarding personal information.</p>
+          <div class="section">
+            <div class="subsection" style="padding:10px;">
+              <div class="partners-block" role="region" aria-labelledby="contact-us-title">
+                <div class="partners-info">
+                  <p id="contact-us-title" class="policy-title">Contact Us</p>
+                  <p class="description" style="margin-top:6px;">Reach the right team directly by email.</p>
                 </div>
-                <div class="policy-actions">
-                  <a class="policy-btn" role="button" href="/legal/privacy-policy.html" target="_blank" rel="noopener noreferrer" aria-label="Open Privacy Policy">
-                    <span>Open</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                  </a>
+
+                <div class="partner-list">
+                <div class="policy-block" role="region" aria-labelledby="contact-legal-title">
+                  <div class="policy-info">
+                    <p id="contact-legal-title" class="policy-title">Legal</p>
+                    <p class="policy-desc">Questions about our policies, terms, or legal matters.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="mailto:legal@thenexoraproject.xyz" aria-label="Email Legal">
+                      <span>legal@thenexoraproject.xyz</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="contact-partnership-title">
+                  <div class="policy-info">
+                    <p id="contact-partnership-title" class="policy-title">Partnership</p>
+                    <p class="policy-desc">Collaboration, sponsorship, and partnership opportunities.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="mailto:partnership@thenexoraproject.xyz" aria-label="Email Partnership">
+                      <span>partnership@thenexoraproject.xyz</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="contact-admin-title">
+                  <div class="policy-info">
+                    <p id="contact-admin-title" class="policy-title">Admin</p>
+                    <p class="policy-desc">General administrative and account-related inquiries.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="mailto:admin@thenexoraproject.xyz" aria-label="Email Admin">
+                      <span>admin@thenexoraproject.xyz</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="contact-support-title">
+                  <div class="policy-info">
+                    <p id="contact-support-title" class="policy-title">Support</p>
+                    <p class="policy-desc">Help with issues, questions, or general assistance using Nexora.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="mailto:support@thenexoraproject.xyz" aria-label="Email Support">
+                      <span>support@thenexoraproject.xyz</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="contact-dmca-title">
+                  <div class="policy-info">
+                    <p id="contact-dmca-title" class="policy-title">DMCA</p>
+                    <p class="policy-desc">Copyright infringement notices and takedown requests.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="mailto:dmca@thenexoraproject.xyz" aria-label="Email DMCA">
+                      <span>dmca@thenexoraproject.xyz</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="contact-media-title">
+                  <div class="policy-info">
+                    <p id="contact-media-title" class="policy-title">Media</p>
+                    <p class="policy-desc">Press, media, and public relations enquiries.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="mailto:media@thenexoraproject.xyz" aria-label="Email Media">
+                      <span>media@thenexoraproject.xyz</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="policy-block" role="region" aria-labelledby="contact-ads-title">
+                  <div class="policy-info">
+                    <p id="contact-ads-title" class="policy-title">Advertisement</p>
+                    <p class="policy-desc">Advertising placements and promotional opportunities.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="mailto:ads@thenexoraproject.xyz" aria-label="Email Advertisement">
+                      <span>ads@thenexoraproject.xyz</span>
+                    </a>
+                  </div>
+                </div>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div style="height:12px;"></div>
-
-              <div class="policy-block" role="region" aria-labelledby="cookie-title">
-                <div class="policy-info">
-                  <p id="cookie-title" class="policy-title">Cookie Policy</p>
-                  <p class="policy-desc">View the Cookie Policy to understand what cookies are used, why they are stored, and how you can manage cookie preferences.</p>
+          <div class="section">
+            <div class="subsection" style="padding:10px;">
+              <div class="partners-block" role="region" aria-labelledby="dmca-heading-title">
+                <div class="partners-info">
+                  <p id="dmca-heading-title" class="policy-title">DMCA</p>
+                  <p class="description" style="margin-top:6px;">Report copyright infringement or submit a takedown request.</p>
                 </div>
-                <div class="policy-actions">
-                  <a class="policy-btn" role="button" href="/legal/cookies.html" target="_blank" rel="noopener noreferrer" aria-label="Open Cookie Policy">
-                    <span>Open</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                  </a>
-                </div>
-              </div>
 
-              <div style="height:12px;"></div>
-
-              <div class="policy-block" role="region" aria-labelledby="disclaimer-title">
-                <div class="policy-info">
-                  <p id="disclaimer-title" class="policy-title">Disclaimer</p>
-                  <p class="policy-desc">Read the Disclaimer to understand the limitations of liability and other important legal notices for using this project.</p>
+                <div class="partner-list">
+                <div class="policy-block" role="region" aria-labelledby="dmca-contact-title" style="align-items:center;">
+                  <div class="policy-info">
+                    <p id="dmca-contact-title" class="policy-title">Submit a DMCA Request</p>
+                    <p class="policy-desc">If you believe content on Nexora infringes your copyright, email our DMCA team with details of the work, the infringing material, and your contact information. Clicking the button opens your mail app with a new message addressed to our DMCA inbox.</p>
+                  </div>
+                  <div class="policy-actions">
+                    <a class="policy-btn" role="button" href="mailto:dmca@thenexoraproject.xyz?subject=DMCA%20Takedown%20Request" aria-label="Email a DMCA request">
+                      <span>Email DMCA</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                    </a>
+                  </div>
                 </div>
-                <div class="policy-actions">
-                  <a class="policy-btn" role="button" href="/legal/disclaimer.html" target="_blank" rel="noopener noreferrer" aria-label="Open Disclaimer">
-                    <span>Open</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                  </a>
-                </div>
-              </div>
-
-              <div style="height:12px;"></div>
-
-              <div class="policy-block" role="region" aria-labelledby="dmca-title">
-                <div class="policy-info">
-                  <p id="dmca-title" class="policy-title">DMCA Policy</p>
-                  <p class="policy-desc">View the DMCA Policy to understand copyright infringement procedures and how to submit takedown requests.</p>
-                </div>
-                <div class="policy-actions">
-                  <a class="policy-btn" role="button" href="/legal/dmca-policy.html" target="_blank" rel="noopener noreferrer" aria-label="Open DMCA Policy">
-                    <span>Open</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                  </a>
                 </div>
               </div>
             </div>
@@ -372,78 +487,6 @@
 
         <section id="misc" class="panel" role="tabpanel" hidden>
           <div class="section">
-            <h2>Account</h2>
-            <p class="description">Manage your Nexora account and sync your data across devices.</p>
-
-            <!-- Sign-in prompt (logged out) -->
-            <div id="profileLoggedOut" class="subsection" style="padding:28px 24px; text-align:center;">
-              <h3 style="margin:0 0 8px; font-size:20px; font-weight:600; background:var(--accent-gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">Sign In</h3>
-              <p class="description" style="margin:0 auto 20px; max-width:340px;">Sign in to sync your settings, preferences, and data across all your devices.</p>
-              <button class="auth-btn auth-btn-primary" id="openAuthBtn" style="width:100%; max-width:320px;">Sign In / Create Account</button>
-              <div class="auth-divider" style="margin-top:16px; margin-bottom:8px;">or</div>
-              <div class="auth-switch">Don't have an account? <a id="openAuthRegisterBtn" style="cursor:pointer;">Create one</a></div>
-            </div>
-
-            <!-- Profile (logged in) -->
-            <div id="profileLoggedIn" style="display:none; flex-direction:column; gap:8px;">
-              <div class="subsection" style="padding:16px;">
-                <div style="display:flex; align-items:center; gap:16px; position:relative; z-index:1;">
-                  <div class="profile-avatar" id="profileAvatar">?</div>
-                  <div>
-                    <div id="profileUsername" style="font-size:17px; font-weight:600; color:var(--text); margin:0;">Username</div>
-                    <div class="profile-status">Signed in</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="policy-block">
-                <div class="policy-info">
-                  <p class="policy-title">Change Username</p>
-                  <p class="policy-desc">Update your display name</p>
-                </div>
-                <div class="policy-actions">
-                  <button class="policy-btn" id="changeUsernameBtn">Change</button>
-                </div>
-              </div>
-
-              <div class="policy-block">
-                <div class="policy-info">
-                  <p class="policy-title">Change Password</p>
-                  <p class="policy-desc">Update your account password</p>
-                </div>
-                <div class="policy-actions">
-                  <button class="policy-btn" id="changePasswordBtn">Change</button>
-                </div>
-              </div>
-
-              <div class="policy-block">
-                <div class="policy-info">
-                  <p class="policy-title">Sync Data</p>
-                  <p class="policy-desc">Manually sync your settings</p>
-                </div>
-                <div class="policy-actions">
-                  <button class="policy-btn" id="syncDataBtn">Sync Now</button>
-                </div>
-              </div>
-
-              <div class="policy-block">
-                <div class="policy-info">
-                  <p class="policy-title">Sign Out</p>
-                  <p class="policy-desc">Log out of your account</p>
-                </div>
-                <div class="policy-actions">
-                  <button class="policy-btn" style="background:linear-gradient(90deg,#b91c1c,#ef4444); box-shadow:0 4px 12px rgba(239,68,68,0.35);" id="logoutBtn">Sign Out</button>
-                </div>
-              </div>
-
-              <div class="sync-status" id="syncStatus">
-                <svg class="sync-status-icon" viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
-                <span id="syncStatusText">Data synced</span>
-              </div>
-            </div>
-
-            <div style="height:16px;"></div>
-
             <h2>Misc</h2>
             <p class="description">Utility links and tools related to this project.</p>
 
@@ -452,7 +495,7 @@
               <p class="description" style="margin-top:6px;">People who contributed to this project.</p>
               <div class="credit-list" style="display:flex; gap:12px; flex-wrap:wrap;">
                 <div class="credit-card" style="display:flex; flex-direction:column; align-items:center; text-align:center; width:120px;">
-                  <img src="https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/credits/justanorangee.png" alt="Owner and Developer" loading="lazy" decoding="async" style="width:80px; height:80px; border-radius:50%; object-fit:cover;">
+                  <img src="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/credits/justanorangee.png" alt="Owner and Developer" loading="lazy" decoding="async" style="width:80px; height:80px; border-radius:50%; object-fit:cover;">
                   <div style="font-weight:600; margin-top:8px;">justanorangee</div>
                   <div class="description" style="margin-top:4px; font-size:14px;">Owner and developer.</div>
                 </div>
@@ -462,11 +505,67 @@
             <div style="height:12px;"></div>
 
             <div class="subsection" style="padding:10px;">
-              <h3 style="margin:0;font-size:15px;color:var(--primary-accent);font-weight:600;">Data</h3>
-              <p class="description" style="margin-top:6px;">Export and import data to preserve progress in-case website gets blocked</p>
-              <div class="row" style="margin-top:8px;">
-                <a class="blank-link" id="downloadCookie" role="button" href="#" aria-label="Download settings">Download Data</a>
-                <a class="blank-link" id="uploadCookie" role="button" style="background:transparent;border:1px solid var(--surface);color:var(--muted);" href="#" aria-label="Upload settings">Upload Data</a>
+              <div class="partners-block" role="region" aria-labelledby="socials-title">
+                <div class="partners-info">
+                  <p id="socials-title" class="policy-title">Socials</p>
+                  <p class="description" style="margin-top:6px;">Follow and connect with the Nexora community.</p>
+                </div>
+
+                <div class="partner-list">
+                  <div class="discord-block" role="region" aria-labelledby="discord-title">
+                    <div class="discord-info">
+                      <p id="discord-title" class="discord-title">Discord</p>
+                      <p class="discord-desc">Join the community on Discord for updates, support, and discussion with other users and contributors.</p>
+                    </div>
+                    <div class="discord-actions">
+                      <a class="discord-btn" role="button" href="https://discord.gg/Xk4tSPezEU" target="_blank" rel="noopener noreferrer" aria-label="Open Discord">
+                        <span>Open</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div class="discord-block" role="region" aria-labelledby="tiktok-title">
+                    <div class="discord-info">
+                      <p id="tiktok-title" class="discord-title">TikTok</p>
+                      <p class="discord-desc">Follow Nexora on TikTok for clips, updates, and more.</p>
+                    </div>
+                    <div class="discord-actions">
+                      <a class="discord-btn" role="button" href="https://www.tiktok.com/@nexoraunblocked" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok">
+                        <span>Open</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:12px;"></div>
+
+            <div class="subsection" style="padding:10px;">
+              <div class="partners-block" role="region" aria-labelledby="partners-title">
+                <div class="partners-info">
+                  <p id="partners-title" class="policy-title">Partners</p>
+                  <p class="description" style="margin-top:6px;">Projects that collaborate with or support this project.</p>
+                </div>
+
+                <div class="partner-list">
+                  <div class="partner-item" role="group" aria-label="Partner T9 OS">
+                    <div class="partner-info">
+                      <div class="partner-logo" aria-hidden="true">
+                        <img src="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/partners/t9os.png" alt="" class="favicon-thumb" style="width:36px;height:36px;border-radius:6px;">
+                      </div>
+                      <div>
+                        <div class="partner-name">T9 OS</div>
+                        <div class="partner-desc">An operating system with games and more.</div>
+                      </div>
+                    </div>
+                    <div>
+                      <a class="policy-btn" role="button" href="https://t9os.space/" target="_blank" rel="noopener noreferrer" aria-label="Open T9 OS">Visit</a>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -487,65 +586,6 @@
               </div>
             </div>
 
-            <div style="height:12px;"></div>
-
-            <div class="subsection" style="padding:10px;">
-              <div class="discord-block" role="region" aria-labelledby="discord-title">
-                <div class="discord-info">
-                  <p id="discord-title" class="discord-title">Discord</p>
-                  <p class="discord-desc">Join the community on Discord for updates, support, and discussion with other users and contributors.</p>
-                </div>
-                <div class="discord-actions">
-                  <a class="discord-btn" role="button" href="https://discord.gg/Xk4tSPezEU" target="_blank" rel="noopener noreferrer" aria-label="Open Discord">
-                    <span>Open</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <div style="height:12px;"></div>
-
-            <div class="subsection" style="padding:10px;">
-              <div class="partners-block" role="region" aria-labelledby="partners-title">
-                <div class="partners-info">
-                  <p id="partners-title" class="policy-title">Partners</p>
-                  <p class="description" style="margin-top:6px;">Projects that collaborate with or support this project.</p>
-                </div>
-
-                <div class="partner-list">
-                  <div class="partner-item" role="group" aria-label="Partner Demon">
-                    <div class="partner-info">
-                      <div class="partner-logo" aria-hidden="true">
-                        <img src="https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/partners/demon.png" alt="" class="favicon-thumb" style="width:36px;height:36px;border-radius:6px;">
-                      </div>
-                      <div>
-                        <div class="partner-name">Demon</div>
-                        <div class="partner-desc">Totally Educational Games and much more at Demon.</div>
-                      </div>
-                    </div>
-                    <div>
-                      <a class="policy-btn" role="button" href="https://demonzero.lat/" target="_blank" rel="noopener noreferrer" aria-label="Open Demon">Visit</a>
-                    </div>
-                  </div>
-                  <div class="partner-item" role="group" aria-label="Partner T9 OS">
-                    <div class="partner-info">
-                      <div class="partner-logo" aria-hidden="true">
-                        <img src="https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/partners/t9os.png" alt="" class="favicon-thumb" style="width:36px;height:36px;border-radius:6px;">
-                      </div>
-                      <div>
-                        <div class="partner-name">T9 OS</div>
-                        <div class="partner-desc">An operating system with proxy games and more.</div>
-                      </div>
-                    </div>
-                    <div>
-                      <a class="policy-btn" role="button" href="https://t9os.space/" target="_blank" rel="noopener noreferrer" aria-label="Open T9 OS">Visit</a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
           </div>
         </section>
 
@@ -554,280 +594,224 @@
     </div>
   </div>
 
-  <!-- Auth Modal -->
-  <div class="auth-modal-overlay" id="authModal">
-    <div class="auth-modal">
-      <!-- Close button -->
-      <button class="auth-modal-close" id="authModalClose" aria-label="Close">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path d="M18 6L6 18M6 6l12 12"/>
-        </svg>
-      </button>
-
-      <!-- Title -->
-      <h2 class="auth-modal-title" id="authModalTitle">Sign In</h2>
-
-      <!-- Subtitle -->
-      <p class="auth-modal-subtitle" id="authSubtitle">Welcome back. Sign in to sync your settings and data.</p>
-
-      <form class="auth-modal-form" id="authForm">
-        <div class="auth-error" id="authError"></div>
-        <div class="auth-success" id="authSuccess"></div>
-
-        <div class="auth-field">
-          <label for="authUsername">Username</label>
-          <input type="text" id="authUsername" name="username" placeholder="Enter username" autocomplete="username" required>
-        </div>
-
-        <div class="auth-field" id="currentPasswordField" style="display: none;">
-          <label for="authCurrentPassword">Current Password</label>
-          <input type="password" id="authCurrentPassword" name="currentPassword" placeholder="Enter current password" autocomplete="current-password">
-        </div>
-
-        <div class="auth-field">
-          <label for="authPassword" id="authPasswordLabel">Password</label>
-          <input type="password" id="authPassword" name="password" placeholder="Enter password" autocomplete="current-password" required>
-        </div>
-
-        <div class="auth-field" id="confirmPasswordField" style="display: none;">
-          <label for="authConfirmPassword">Confirm Password</label>
-          <input type="password" id="authConfirmPassword" name="confirmPassword" placeholder="Confirm password" autocomplete="new-password">
-        </div>
-
-        <p class="auth-modal-hint" id="authRegisterHint" style="display:none;">Username must be at least 3 characters. Password must be at least 6 characters.</p>
-
-        <div class="auth-modal-actions">
-          <button type="submit" class="auth-modal-submit" id="authSubmitBtn">Sign In</button>
-        </div>
-      </form>
-
-      <!-- Divider + switch (hidden for change password / change username) -->
-      <div class="auth-modal-divider" id="authDivider">or</div>
-      <p class="auth-modal-switch" id="authSwitch">
-        Don't have an account? <a id="authSwitchLink">Create one</a>
-      </p>
+  <div class="legal-doc-overlay" id="legalDocModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="legalDocTitle">
+    <div class="legal-doc-dialog" role="document">
+      <div class="legal-doc-header">
+        <button type="button" class="legal-doc-back" data-legal-close aria-label="Back to settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          <span>Back</span>
+        </button>
+        <h2 class="legal-doc-title" id="legalDocTitle">Document</h2>
+      </div>
+      <div class="legal-doc-body" id="legalDocBody">
+        <p>Loading…</p>
+      </div>
     </div>
   </div>
 
-  <script src="/js/settings.js"></script>
+  <style>
+    .legal-doc-overlay {
+      position: fixed; inset: 0; z-index: 4000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0; visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+    .legal-doc-overlay.open { opacity: 1; visibility: visible; }
+
+    .legal-doc-dialog {
+      display: flex; flex-direction: column;
+      width: min(820px, 100%);
+      max-height: 86vh;
+      background: var(--surface, #14141c);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius, 16px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.2s ease;
+    }
+    .legal-doc-overlay.open .legal-doc-dialog { transform: translateY(0) scale(1); }
+
+    .legal-doc-header {
+      display: flex; align-items: center; gap: 16px;
+      padding: 16px 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      flex-shrink: 0;
+    }
+    .legal-doc-back {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 10px;
+      background: color-mix(in srgb, var(--primary-accent, #f5a623) 16%, transparent);
+      color: var(--text, #fff);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .legal-doc-back:hover { background: color-mix(in srgb, var(--primary-accent, #f5a623) 26%, transparent); }
+    .legal-doc-back:active { transform: scale(0.97); }
+
+    .legal-doc-title {
+      margin: 0; font-size: 1.4rem; font-weight: 700;
+      background: var(--accent-gradient); -webkit-background-clip: text;
+      background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .legal-doc-body {
+      padding: 28px 32px 36px;
+      overflow-y: auto;
+      color: var(--text);
+      line-height: 1.7;
+    }
+    @media (max-width: 640px) { .legal-doc-body { padding: 20px; } }
+
+    .legal-doc-body h1 {
+      font-size: 1.9rem; margin: 0 0 1.2rem;
+      background: var(--accent-gradient); -webkit-background-clip: text;
+      background-clip: text; -webkit-text-fill-color: transparent; font-weight: 700;
+    }
+    .legal-doc-body h2 {
+      font-size: 1.35rem; margin: 2rem 0 0.8rem; font-weight: 600;
+      border-left: 4px solid var(--primary, #f5a623); padding-left: 0.9rem;
+    }
+    .legal-doc-body h3 { font-size: 1.1rem; margin: 1.5rem 0 0.6rem; font-weight: 600; }
+    .legal-doc-body p { margin: 0 0 1rem; font-size: 0.98rem; }
+    .legal-doc-body ul, .legal-doc-body ol { margin: 1rem 0; padding-left: 1.8rem; }
+    .legal-doc-body ul { list-style: disc; }
+    .legal-doc-body ol { list-style: decimal; }
+    .legal-doc-body li { margin-bottom: 0.5rem; }
+    .legal-doc-body strong { font-weight: 600; }
+    .legal-doc-body em { color: var(--muted); font-style: italic; }
+    .legal-doc-body hr { border: none; border-top: 1px solid rgba(255, 255, 255, 0.08); margin: 1.8rem 0; }
+    .legal-doc-body a { color: var(--primary, #f5a623); text-decoration: none; border-bottom: 1px solid transparent; transition: 0.2s; }
+    .legal-doc-body a:hover { border-bottom-color: var(--primary, #f5a623); }
+    .legal-doc-body table { width: 100%; border-collapse: collapse; margin: 1.4rem 0; font-size: 0.9rem; border-radius: 8px; overflow: hidden; }
+    .legal-doc-body th, .legal-doc-body td { border: 1px solid rgba(255, 255, 255, 0.1); padding: 10px 12px; text-align: left; vertical-align: top; }
+    .legal-doc-body th { background: color-mix(in srgb, var(--primary, #f5a623) 14%, transparent); color: var(--text); font-weight: 600; }
+    .legal-doc-body tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.02); }
+    @media (max-width: 640px) { .legal-doc-body table { display: block; overflow-x: auto; white-space: nowrap; } }
+  </style>
+
   <script>
-    // Auth modal and profile UI logic
-    (function() {
-      const modal = document.getElementById('authModal');
-      const modalTitle = document.getElementById('authModalTitle');
-      const authForm = document.getElementById('authForm');
-      const authError = document.getElementById('authError');
-      const authSuccess = document.getElementById('authSuccess');
-      const authUsername = document.getElementById('authUsername');
-      const authPassword = document.getElementById('authPassword');
-      const authCurrentPassword = document.getElementById('authCurrentPassword');
-      const authConfirmPassword = document.getElementById('authConfirmPassword');
-      const authPasswordLabel = document.getElementById('authPasswordLabel');
-      const currentPasswordField = document.getElementById('currentPasswordField');
-      const confirmPasswordField = document.getElementById('confirmPasswordField');
-      const authSubmitBtn = document.getElementById('authSubmitBtn');
-      const authModalClose = document.getElementById('authModalClose');
-      const authSubtitle = document.getElementById('authSubtitle');
-      const authRegisterHint = document.getElementById('authRegisterHint');
-      const authDivider = document.getElementById('authDivider');
-      const authSwitch = document.getElementById('authSwitch');
+    (function () {
+      if (window.__nexoraLegalViewer) return;
+      window.__nexoraLegalViewer = true;
 
-      const profileLoggedOut = document.getElementById('profileLoggedOut');
-      const profileLoggedIn = document.getElementById('profileLoggedIn');
-      const profileAvatar = document.getElementById('profileAvatar');
-      const profileUsername = document.getElementById('profileUsername');
-      const openAuthBtn = document.getElementById('openAuthBtn');
-      const changeUsernameBtn = document.getElementById('changeUsernameBtn');
-      const changePasswordBtn = document.getElementById('changePasswordBtn');
-      const syncDataBtn = document.getElementById('syncDataBtn');
-      const logoutBtn = document.getElementById('logoutBtn');
-      const syncStatus = document.getElementById('syncStatus');
-      const syncStatusText = document.getElementById('syncStatusText');
+      var DOCS = {
+        'terms-of-use': 'Terms of Use',
+        'privacy-policy': 'Privacy Policy',
+        'cookies': 'Cookie Policy',
+        'disclaimer': 'Disclaimer',
+        'dmca-policy': 'DMCA Policy'
+      };
 
-      let authMode = 'login'; // 'login', 'register', 'changePassword', 'changeUsername'
-
-      function openModal(mode) {
-        authMode = mode;
-        authError.textContent = '';
-        authError.classList.remove('show');
-        authSuccess.textContent = '';
-        authSuccess.classList.remove('show');
-        authForm.reset();
-
-        // Reset visibility
-        currentPasswordField.style.display = 'none';
-        confirmPasswordField.style.display = 'none';
-        authUsername.closest('.auth-field').style.display = 'block';
-        authPassword.closest('.auth-field').style.display = 'block';
-        authUsername.disabled = false;
-        authRegisterHint.style.display = 'none';
-        authSubtitle.style.display = 'block';
-        authDivider.style.display = '';
-        authSwitch.style.display = '';
-
-        if (mode === 'login') {
-          modalTitle.textContent = 'Sign In';
-          authSubtitle.textContent = 'Welcome back. Sign in to sync your settings and data.';
-          authPasswordLabel.textContent = 'Password';
-          authPassword.placeholder = 'Enter your password';
-          authPassword.autocomplete = 'current-password';
-          authSubmitBtn.textContent = 'Sign In';
-          authSubmitBtn.className = 'auth-modal-submit auth-modal-submit--login';
-          authSwitch.innerHTML = "Don't have an account? <a id='authSwitchLink'>Create one</a>";
-        } else if (mode === 'register') {
-          modalTitle.textContent = 'Create Account';
-          authSubtitle.textContent = 'Create an account to save your settings across all your devices.';
-          authPasswordLabel.textContent = 'Password';
-          authPassword.placeholder = 'Create a password (min 6 chars)';
-          authPassword.autocomplete = 'new-password';
-          confirmPasswordField.style.display = 'block';
-          authRegisterHint.style.display = 'block';
-          authSubmitBtn.textContent = 'Create Account';
-          authSubmitBtn.className = 'auth-modal-submit auth-modal-submit--register';
-          authSwitch.innerHTML = "Already have an account? <a id='authSwitchLink'>Sign in</a>";
-        } else if (mode === 'changePassword') {
-          modalTitle.textContent = 'Change Password';
-          authSubtitle.style.display = 'none';
-          authDivider.style.display = 'none';
-          authSwitch.style.display = 'none';
-          authUsername.closest('.auth-field').style.display = 'none';
-          currentPasswordField.style.display = 'block';
-          authPasswordLabel.textContent = 'New Password';
-          authPassword.placeholder = 'Enter new password';
-          authPassword.autocomplete = 'new-password';
-          confirmPasswordField.style.display = 'block';
-          authSubmitBtn.textContent = 'Change Password';
-          authSubmitBtn.className = 'auth-modal-submit';
-        } else if (mode === 'changeUsername') {
-          modalTitle.textContent = 'Change Username';
-          authSubtitle.style.display = 'none';
-          authDivider.style.display = 'none';
-          authSwitch.style.display = 'none';
-          const session = NexoraAuth.getSession();
-          authUsername.value = session?.displayName || '';
-          authPassword.closest('.auth-field').style.display = 'none';
-          authSubmitBtn.textContent = 'Change Username';
-          authSubmitBtn.className = 'auth-modal-submit';
-        }
-
-        // Wire switch link
-        const switchLink = document.getElementById('authSwitchLink');
-        if (switchLink) {
-          switchLink.addEventListener('click', () => openModal(authMode === 'login' ? 'register' : 'login'));
-        }
-
-        modal.classList.add('active');
+      function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       }
 
-      function closeModal() {
-        modal.classList.remove('active');
-      }
-
-      function showError(msg) {
-        authError.textContent = msg;
-        authError.classList.add('show');
-        authSuccess.classList.remove('show');
-      }
-
-      function showSuccess(msg) {
-        authSuccess.textContent = msg;
-        authSuccess.classList.add('show');
-        authError.classList.remove('show');
-      }
-
-      function updateProfileUI(session) {
-        if (session) {
-          profileLoggedOut.style.display = 'none';
-          profileLoggedIn.style.display = 'flex';
-          profileUsername.textContent = session.displayName || session.username;
-          profileAvatar.textContent = (session.displayName || session.username).charAt(0).toUpperCase();
-        } else {
-          profileLoggedOut.style.display = 'block';
-          profileLoggedIn.style.display = 'none';
-        }
-      }
-
-      async function setSyncStatus(status, text) {
-        syncStatus.className = 'sync-status ' + status;
-        syncStatusText.textContent = text;
-      }
-
-      // Form submission
-      authForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        authSubmitBtn.disabled = true;
-
-        try {
-          if (authMode === 'login') {
-            await NexoraAuth.login(authUsername.value, authPassword.value);
-            showSuccess('Logged in! Applying your saved settings...');
-            // Page will reload automatically if cloud data exists
-          } else if (authMode === 'register') {
-            if (authPassword.value !== authConfirmPassword.value) {
-              throw new Error('Passwords do not match');
-            }
-            await NexoraAuth.register(authUsername.value, authPassword.value);
-            showSuccess('Account created successfully!');
-            setTimeout(closeModal, 1000);
-          } else if (authMode === 'changePassword') {
-            if (authPassword.value !== authConfirmPassword.value) {
-              throw new Error('Passwords do not match');
-            }
-            await NexoraAuth.changePassword(authCurrentPassword.value, authPassword.value);
-            showSuccess('Password changed successfully!');
-            setTimeout(closeModal, 1000);
-          } else if (authMode === 'changeUsername') {
-            await NexoraAuth.changeUsername(authUsername.value);
-            showSuccess('Username changed successfully!');
-            setTimeout(closeModal, 1000);
+      function inline(text) {
+        text = escapeHtml(text);
+        text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, label, url) {
+          if (/^(https?:|mailto:)/i.test(url)) {
+            var ext = /^https?:/i.test(url) ? ' target="_blank" rel="noopener noreferrer"' : '';
+            return '<a href="' + url.replace(/"/g, '%22') + '"' + ext + '>' + label + '</a>';
           }
-        } catch (err) {
-          showError(err.message || 'An error occurred');
-        }
-
-        authSubmitBtn.disabled = false;
-      });
-
-      // Event listeners
-      openAuthBtn?.addEventListener('click', () => openModal('login'));
-      document.getElementById('openAuthRegisterBtn')?.addEventListener('click', () => openModal('register'));
-
-      // Bind mouse tracking glow to the auth modal card
-      if (window.NexoraMouseTracking) {
-        const authModalEl = document.querySelector('.auth-modal');
-        if (authModalEl) window.NexoraMouseTracking.bindElement(authModalEl);
-      }
-      changeUsernameBtn?.addEventListener('click', () => openModal('changeUsername'));
-      changePasswordBtn?.addEventListener('click', () => openModal('changePassword'));
-      authModalClose?.addEventListener('click', closeModal);
-      modal?.addEventListener('click', (e) => {
-        if (e.target === modal) closeModal();
-      });
-
-      syncDataBtn?.addEventListener('click', async () => {
-        setSyncStatus('syncing', 'Syncing...');
-        try {
-          await NexoraAuth.sync();
-          setSyncStatus('synced', 'Data synced successfully');
-        } catch (err) {
-          setSyncStatus('error', 'Sync failed');
-        }
-      });
-
-      logoutBtn?.addEventListener('click', async () => {
-        await NexoraAuth.logout();
-      });
-
-      // Listen for auth changes
-      if (typeof NexoraAuth !== 'undefined') {
-        NexoraAuth.onAuthChange(updateProfileUI);
+          return label;
+        });
+        text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        text = text.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+        text = text.replace(/_([^_]+)_/g, '<em>$1</em>');
+        return text;
       }
 
-      // Listen for data sync events
-      window.addEventListener('nexora:datasynced', () => {
-        setSyncStatus('synced', 'Data synced');
+      function render(md) {
+        var lines = md.replace(/\r\n/g, '\n').split('\n');
+        var html = '';
+        var listType = null;
+        var para = [];
+        function flushPara() { if (para.length) { html += '<p>' + inline(para.join(' ')).replace(/@@BR@@\s*/g, '<br>') + '</p>'; para = []; } }
+        function closeList() { if (listType) { html += '</' + listType + '>'; listType = null; } }
+        function splitRow(row) { return row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); }); }
+        for (var i = 0; i < lines.length; i++) {
+          var trimmed = lines[i].trim();
+          if (trimmed === '') { flushPara(); closeList(); continue; }
+          if (/^#{1,6}\s+/.test(trimmed)) {
+            flushPara(); closeList();
+            var level = trimmed.match(/^#+/)[0].length;
+            html += '<h' + level + '>' + inline(trimmed.replace(/^#{1,6}\s+/, '')) + '</h' + level + '>';
+            continue;
+          }
+          if (trimmed.indexOf('|') !== -1 && i + 1 < lines.length &&
+              /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[i + 1])) {
+            flushPara(); closeList();
+            var header = splitRow(trimmed);
+            i++;
+            var bodyRows = [];
+            while (i + 1 < lines.length && lines[i + 1].indexOf('|') !== -1 && lines[i + 1].trim() !== '') {
+              i++;
+              bodyRows.push(splitRow(lines[i]));
+            }
+            html += '<table><thead><tr>' + header.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') + '</tr></thead><tbody>';
+            for (var r = 0; r < bodyRows.length; r++) {
+              html += '<tr>' + bodyRows[r].map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>';
+            }
+            html += '</tbody></table>';
+            continue;
+          }
+          if (/^(---|\*\*\*|___)\s*$/.test(trimmed)) { flushPara(); closeList(); html += '<hr />'; continue; }
+          var ulm = trimmed.match(/^[-*]\s+(.*)$/);
+          var olm = trimmed.match(/^\d+\.\s+(.*)$/);
+          if (ulm) { flushPara(); if (listType !== 'ul') { closeList(); html += '<ul>'; listType = 'ul'; } html += '<li>' + inline(ulm[1]) + '</li>'; continue; }
+          if (olm) { flushPara(); if (listType !== 'ol') { closeList(); html += '<ol>'; listType = 'ol'; } html += '<li>' + inline(olm[1]) + '</li>'; continue; }
+          closeList();
+          if (/\\$/.test(trimmed)) { para.push(trimmed.replace(/\\+$/, '') + '@@BR@@'); }
+          else { para.push(trimmed); }
+        }
+        flushPara(); closeList();
+        return html;
+      }
+
+      function modal() { return document.getElementById('legalDocModal'); }
+
+      function openDoc(key) {
+        var m = modal();
+        if (!m || !Object.prototype.hasOwnProperty.call(DOCS, key)) return;
+        var body = m.querySelector('#legalDocBody');
+        m.querySelector('#legalDocTitle').textContent = DOCS[key];
+        body.innerHTML = '<p>Loading…</p>';
+        m.classList.add('open');
+        m.setAttribute('aria-hidden', 'false');
+        fetch('/legal/' + key + '.md?_v=' + Date.now())
+          .then(function (r) { if (!r.ok) throw new Error('nf'); return r.text(); })
+          .then(function (md) { body.innerHTML = render(md); body.scrollTop = 0; })
+          .catch(function () { body.innerHTML = '<h1>Unavailable</h1><p>This document could not be loaded. Please try again later.</p>'; });
+      }
+
+      function closeDoc() {
+        var m = modal();
+        if (!m) return;
+        m.classList.remove('open');
+        m.setAttribute('aria-hidden', 'true');
+      }
+
+      document.addEventListener('click', function (e) {
+        var opener = e.target.closest('[data-legal-doc]');
+        if (opener) { e.preventDefault(); openDoc(opener.getAttribute('data-legal-doc')); return; }
+        if (e.target.closest('[data-legal-close]')) { e.preventDefault(); closeDoc(); return; }
+        var m = modal();
+        if (m && e.target === m) closeDoc();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { var m = modal(); if (m && m.classList.contains('open')) closeDoc(); }
       });
     })();
   </script>
+
+  <script src="/js/settings.js"></script>
 </body>
 </html>

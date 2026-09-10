@@ -356,6 +356,25 @@
   opacity: 0.85;
 }
 
+#nexora-setup .setup-card .setup-legal-note {
+  color: var(--muted, #c9a08a);
+  font-size: 11.5px;
+  line-height: 1.5;
+  margin: 14px 0 0 0;
+  opacity: 0.85;
+  text-align: center;
+}
+
+#nexora-setup .setup-card .setup-legal-note a {
+  color: var(--primary-accent, #d4550a);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#nexora-setup .setup-card .setup-legal-note a:hover {
+  opacity: 0.85;
+}
+
 /*  Disguise grid  */
 
 .setup-disguise-grid {
@@ -515,8 +534,23 @@
 }
 
 .setup-option .opt-warn {
-  color: #f87171;
-  font-weight: 600;
+  color: rgba(200, 200, 200, 0.55);
+  font-weight: 500;
+}
+
+/* Cookie card: emphasize accept, mute decline */
+.setup-option[data-val="accept"] .opt-title {
+  color: #ffd94a;
+}
+
+.setup-option[data-val="decline"] .opt-title {
+  color: rgba(200, 200, 200, 0.6);
+}
+
+.setup-option[data-val="decline"] .opt-title::before {
+  content: '⚠';
+  margin-right: 6px;
+  color: #ffb74a;
 }
 
 .setup-option .opt-radio {

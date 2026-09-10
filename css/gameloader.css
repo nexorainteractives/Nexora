@@ -241,6 +241,7 @@ body:has(.sidebar:hover) .loader-page {
   left: 0;
   right: 0;
   bottom: 0;
+  border-radius: var(--g-radius);
 }
 
 

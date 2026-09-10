@@ -126,6 +126,7 @@ const PERSISTENT_VIEWS = {
     stash: null,
     assets: [],
     isMounted: false,
+    mountedGame: null,
   }
 };
 
@@ -298,34 +299,53 @@ function loadView(file) {
       }
     }
 
-    // If the persistent view is already mounted in stash, show it
+    // If the persistent view is already mounted in stash, show it — unless a
+    // different game was selected since it was mounted, in which case tear the
+    // stale mount down so it re-mounts fresh with the newly selected game.
     if (persistentConfig.stash && persistentConfig.stash.childNodes.length > 0) {
-      app.style.display = 'none';
-      // Temporarily hide for smooth transition
-      persistentConfig.stash.classList.add('view-loading');
-      
-      // Restore to visible state
-      persistentConfig.stash.style.display = 'block';
-      persistentConfig.stash.style.visibility = 'visible';
-      persistentConfig.stash.style.pointerEvents = 'auto';
-      persistentConfig.stash.style.removeProperty('aria-hidden');
-      
-      // Resume audio in all iframes after showing
-      const iframes = persistentConfig.stash.querySelectorAll('iframe');
-      iframes.forEach(iframe => resumeIframeAudio(iframe));
+      let pendingGame = null;
+      try { pendingGame = sessionStorage.getItem('currentGame'); } catch (e) {}
+      const staleMount = file === 'gameloader.html' && persistentConfig.mountedGame !== pendingGame;
 
-      setActiveViewClass(file);
-      if (window.GameStateManager) {
-        window.GameStateManager.markDomActive();
-      }
-      
-      // Remove loading class for smooth fade-in
-      requestAnimationFrame(() => {
+      if (staleMount) {
+        // Clear the stale DOM and its stylesheet assets so the fetch/mount path
+        // below rebuilds the view (and re-runs its scripts) for the new game.
+        persistentConfig.stash.replaceChildren();
+        if (persistentConfig.assets && persistentConfig.assets.length) {
+          persistentConfig.assets.forEach(node => {
+            if (node && node.parentNode) node.parentNode.removeChild(node);
+          });
+          persistentConfig.assets = [];
+        }
+        persistentConfig.isMounted = false;
+      } else {
+        app.style.display = 'none';
+        // Temporarily hide for smooth transition
+        persistentConfig.stash.classList.add('view-loading');
+        
+        // Restore to visible state
+        persistentConfig.stash.style.display = 'block';
+        persistentConfig.stash.style.visibility = 'visible';
+        persistentConfig.stash.style.pointerEvents = 'auto';
+        persistentConfig.stash.style.removeProperty('aria-hidden');
+        
+        // Resume audio in all iframes after showing
+        const iframes = persistentConfig.stash.querySelectorAll('iframe');
+        iframes.forEach(iframe => resumeIframeAudio(iframe));
+
+        setActiveViewClass(file);
+        if (window.GameStateManager) {
+          window.GameStateManager.markDomActive();
+        }
+        
+        // Remove loading class for smooth fade-in
         requestAnimationFrame(() => {
-          persistentConfig.stash.classList.remove('view-loading');
+          requestAnimationFrame(() => {
+            persistentConfig.stash.classList.remove('view-loading');
+          });
         });
-      });
-      return;
+        return;
+      }
     }
   } else {
     // Hide all persistent views when loading a non-persistent view
@@ -450,6 +470,8 @@ function loadView(file) {
         persistentConfig.stash.style.removeProperty('aria-hidden');
         app.style.display = 'none';
         persistentConfig.isMounted = true;
+        try { persistentConfig.mountedGame = sessionStorage.getItem('currentGame'); }
+        catch (e) { persistentConfig.mountedGame = null; }
         if (window.GameStateManager) {
           window.GameStateManager.markDomActive();
         }
@@ -497,7 +519,7 @@ function loadView(file) {
 
 function loadScriptsSequentially(scripts) {
   // Load ALL scripts sequentially in document order.
-  // This ensures dependencies are met (e.g. baremux before proxy-browser).
+  // This ensures dependencies are met (e.g. a library loads before scripts that use it).
   return scripts.reduce((chain, scriptNode) => {
     return chain.then(() => appendScriptNode(scriptNode));
   }, Promise.resolve());

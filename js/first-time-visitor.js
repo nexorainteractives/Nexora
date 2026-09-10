@@ -14,15 +14,15 @@
   const PANIC_URL_KEY = 'settings.panicUrl';
 
   const DISGUISE_OPTIONS = [
-    { name: "Clever",           title: "Clever | Portal",           icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/clever.ico" },
-    { name: "Google Classroom", title: "Home",                      icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/classroom.ico" },
-    { name: "Canvas",           title: "Dashboard",                 icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/canvas.png" },
-    { name: "Google Drive",     title: "Home - Google Drive",       icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/drive.png" },
-    { name: "Seesaw",           title: "Seesaw",                    icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/seesaw.jpg" },
-    { name: "Edpuzzle",         title: "Edpuzzle",                  icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/edpuzzle.png" },
-    { name: "Kahoot!",          title: "Enter Game PIN - Kahoot!",  icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/kahoot.ico" },
-    { name: "Quizlet",          title: "Your Sets | Quizlet",       icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/quizlet.png" },
-    { name: "Khan Academy",     title: "Dashboard | Khan Academy",  icon: "https://cdn.jsdelivr.net/gh/nexora240-lgtm/Nexora-Assets@main/favicon/khanacademy.ico" }
+    { name: "Clever",           title: "Clever | Portal",           icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/clever.ico" },
+    { name: "Google Classroom", title: "Home",                      icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/classroom.ico" },
+    { name: "Canvas",           title: "Dashboard",                 icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/canvas.png" },
+    { name: "Google Drive",     title: "Home - Google Drive",       icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/drive.png" },
+    { name: "Seesaw",           title: "Seesaw",                    icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/seesaw.jpg" },
+    { name: "Edpuzzle",         title: "Edpuzzle",                  icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/edpuzzle.png" },
+    { name: "Kahoot!",          title: "Enter Game PIN - Kahoot!",  icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/kahoot.ico" },
+    { name: "Quizlet",          title: "Your Sets | Quizlet",       icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/quizlet.png" },
+    { name: "Khan Academy",     title: "Dashboard | Khan Academy",  icon: "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/khanacademy.ico" }
   ];
 
   const DISGUISE_URLS = {
@@ -136,7 +136,8 @@
           document.cookie.split(';').forEach(function (c) {
             document.cookie = c.replace(/^ +/, '').replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/');
           });
-          const keep = [COOKIE_CONSENT_KEY, FIRST_VISIT_KEY];
+          // The CMP receipt survives the wipe: it is the proof of this choice.
+          const keep = [COOKIE_CONSENT_KEY, FIRST_VISIT_KEY, 'nexora_cmp_receipt'];
           Object.keys(localStorage).forEach(k => { if (!keep.includes(k)) localStorage.removeItem(k); });
         } catch (e) {}
       }
@@ -529,7 +530,7 @@
      STEP 3  COOKIES
       */
 
-  function buildCookieCard() {
+  function buildCookieCard(onDone) {
     selectedCookieOption = selectedCookieOption || 'accept';
 
     const card = document.createElement('div');
@@ -549,6 +550,15 @@
           <div class="opt-radio"></div>
         </div>
       </div>
+      <p class="setup-legal-note">
+        By clicking &ldquo;Next&rdquo;, you agree to our
+        <a href="/legal.html?doc=terms-of-use" target="_blank" rel="noopener">Terms of Use</a>,
+        <a href="/legal.html?doc=privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>,
+        <a href="/legal.html?doc=cookies" target="_blank" rel="noopener">Cookie Policy</a>,
+        <a href="/legal.html?doc=disclaimer" target="_blank" rel="noopener">Disclaimer</a>, and
+        <a href="/legal.html?doc=dmca-policy" target="_blank" rel="noopener">DMCA Policy</a>,
+        regardless of your cookie choice.
+      </p>
       <div class="setup-actions">
         <button class="setup-btn-secondary" id="cookie-back">Back</button>
         <button class="setup-btn-primary" id="cookie-next">Next</button>
@@ -565,16 +575,50 @@
 
       const back = card.querySelector('#cookie-back');
       const next = card.querySelector('#cookie-next');
-      if (back) back.addEventListener('click', () => goToStep(2));
-      if (next) next.addEventListener('click', () => {
-        applyCookieConsent(selectedCookieOption === 'accept');
-        markAsVisited();
-        updateFill(TOTAL_STEPS); // fill to 100%
-        showCompletion();
-      });
+      if (onDone) {
+        // Standalone re-consent: no setup flow to go back to.
+        if (back) back.style.display = 'none';
+        if (next) next.addEventListener('click', () => {
+          const accepted = selectedCookieOption === 'accept';
+          if (window.NexoraCMP) window.NexoraCMP.record(accepted, { page: 'cookie-reconsent' });
+          applyCookieConsent(accepted);
+          onDone();
+        });
+      } else {
+        if (back) back.addEventListener('click', () => goToStep(2));
+        if (next) next.addEventListener('click', () => {
+          const accepted = selectedCookieOption === 'accept';
+          if (window.NexoraCMP) window.NexoraCMP.record(accepted, { page: 'first-time-setup' });
+          applyCookieConsent(accepted);
+          markAsVisited();
+          updateFill(TOTAL_STEPS); // fill to 100%
+          showCompletion();
+        });
+      }
     }, 0);
 
     return card;
+  }
+
+  /* 
+     COOKIE RE-CONSENT — standalone cookie card for returning visitors
+     with no recorded CMP receipt (same UI, no full setup)
+      */
+
+  function needsCookieReconsent() {
+    try { return !!(window.NexoraCMP && !window.NexoraCMP.hasDecision()); }
+    catch (e) { return false; }
+  }
+
+  function showCookieReconsent() {
+    if (document.getElementById('nexora-setup')) return;
+    const overlay = createAccountOverlay();
+    const card = buildCookieCard(() => fadeOutOverlay(overlay));
+    card.style.maxWidth = '480px';
+    card.style.width = '90%';
+    bindMouseTracking(card);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
   }
 
   /* 
@@ -824,12 +868,15 @@
 
     if (hasAccount()) {
       markAsVisited();
+      if (needsCookieReconsent()) showCookieReconsent();
       return;
     }
 
     if (isFirstVisit()) {
       showWelcomeChoice();
-    } else if (!hasAccount()) {
+    } else if (needsCookieReconsent()) {
+      showCookieReconsent();
+    } else {
       showAccountPromptModal(false);
     }
   }
@@ -844,6 +891,7 @@
     showModal: function () { showWelcomeChoice(); },
     showWelcomeChoiceModal: showWelcomeChoice,
     showAccountPromptModal: showAccountPromptModal,
+    showCookieReconsent: showCookieReconsent,
     isFirstVisit: isFirstVisit,
     hasAccount: hasAccount
   };
