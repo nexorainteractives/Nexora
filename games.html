@@ -1656,7 +1656,7 @@
 
       // Previous button
       const prevBtn = document.createElement("button");
-      prevBtn.textContent = "â€¹";
+      prevBtn.textContent = "<";
       prevBtn.disabled = currentPage === 1;
       prevBtn.onclick = () => {
         if (currentPage > 1) goToPage(currentPage - 1, totalPages);
@@ -1710,7 +1710,7 @@
 
       // Next button
       const nextBtn = document.createElement("button");
-      nextBtn.textContent = "â€º";
+      nextBtn.textContent = ">";
       nextBtn.disabled = currentPage === totalPages;
       nextBtn.onclick = () => {
         if (currentPage < totalPages) goToPage(currentPage + 1, totalPages);
