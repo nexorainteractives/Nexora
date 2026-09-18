@@ -165,6 +165,8 @@ async function listLinks() {
   const links = items
     .filter(item => item && typeof item.url === 'string' && item.url)
     .sort((a, b) => {
+      const pd = (b.promoted ? 1 : 0) - (a.promoted ? 1 : 0);
+      if (pd) return pd;
       const at = Number(a.addedAt || 0) || Date.parse(a.addedDate || 0) || 0;
       const bt = Number(b.addedAt || 0) || Date.parse(b.addedDate || 0) || 0;
       return bt - at;
@@ -312,6 +314,16 @@ async function updateLink(body) {
     setExpr.push('#s = :st');
     names['#s'] = 'status';
     values[':st'] = ['active', 'inactive', 'failing'].includes(status) ? status : 'active';
+  }
+
+  if (body.promoted !== undefined) {
+    const promoted = !!body.promoted;
+    setExpr.push('promoted = :pr');
+    values[':pr'] = promoted;
+    if (promoted) {
+      setExpr.push('promotedAt = :pa');
+      values[':pa'] = Date.now();
+    }
   }
 
   if (!setExpr.length) throw new Error('No fields to update');

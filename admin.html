@@ -279,6 +279,11 @@ table.links .tag {
   color: var(--muted);
   margin-right: 4px;
 }
+table.links .tag.promoted {
+  background: rgba(255,122,43,0.15);
+  border-color: rgba(255,122,43,0.5);
+  color: var(--accent-2);
+}
 table.links .actions { text-align: right; white-space: nowrap; }
 table.links .actions button {
   padding: 6px 10px;
@@ -292,6 +297,8 @@ table.links .actions button {
 table.links .actions button:hover { background: var(--panel-2); }
 table.links .actions .del { color: var(--danger); border-color: rgba(243,69,88,0.4); }
 table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
+table.links .actions .promote.active { color: var(--accent-2); border-color: rgba(255,122,43,0.5); }
+table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
 
 .empty {
   padding: 40px 12px;
@@ -751,13 +758,17 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
       var blockers = Array.isArray(l.blockers) && l.blockers.length ? l.blockers.join(', ') : '&mdash;';
       var hostTag = '<span class="tag">' + esc(l.hostingType || 'custom') + '</span>';
       var strictTag = l.strictness ? '<span class="tag">strict ' + esc(String(l.strictness)) + '</span>' : '';
+      var promotedTag = l.promoted ? '<span class="tag promoted">promoted</span>' : '';
       var added = fmtDate(l.addedAt || l.addedDate);
+      var promoteLabel = l.promoted ? 'Unpromote' : 'Promote';
+      var promoteClass = l.promoted ? 'promote active' : 'promote';
       return '<tr data-id="' + esc(l.linkId) + '">' +
         '<td><strong>' + esc(l.name || l.domain || '') + '</strong><div class="url"><small>' + esc(l.url) + '</small></div></td>' +
-        '<td>' + hostTag + strictTag + '</td>' +
+        '<td>' + hostTag + strictTag + promotedTag + '</td>' +
         '<td class="blockers">' + esc(blockers) + '</td>' +
         '<td><small>' + esc(added) + '</small></td>' +
         '<td class="actions">' +
+          '<button class="' + promoteClass + '" type="button">' + promoteLabel + '</button>' +
           '<button class="edit" type="button">Edit</button>' +
           '<button class="del" type="button">Delete</button>' +
         '</td></tr>';
@@ -774,6 +785,7 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
       var id = tr.getAttribute('data-id');
       if (btn.classList.contains('del')) return deleteLink(id, tr);
       if (btn.classList.contains('edit')) return openEdit(id);
+      if (btn.classList.contains('promote')) return togglePromote(id, btn);
     });
   }
 
@@ -827,6 +839,20 @@ table.links .actions .del:hover { background: rgba(243,69,88,0.1); }
       .catch(function (err) {
         tr.style.opacity = '';
         alert('Delete failed: ' + err.message);
+      });
+  }
+
+  function togglePromote(id, btn) {
+    if (!id) return;
+    var link = links.find(function (l) { return l.linkId === id; });
+    if (!link) return;
+    var next = !link.promoted;
+    btn.disabled = true;
+    adminFetch('PUT', { linkId: id, promoted: next })
+      .then(function () { loadLinks(); })
+      .catch(function (err) {
+        btn.disabled = false;
+        alert('Promote failed: ' + err.message);
       });
   }
 
