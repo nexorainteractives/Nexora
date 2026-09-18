@@ -369,6 +369,28 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
 }
 .modal .status { margin-top: 10px; }
 
+.blocker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+.blocker-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+.blocker-check input { width: auto; margin: 0; }
+.blocker-check.checked { border-color: var(--accent); color: var(--accent-2); }
+.field-hint { font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .stat-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
 .stat-card .num { font-size: 24px; font-weight: 700; }
@@ -432,6 +454,8 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
             <textarea id="new-url" rows="2" placeholder="link.com&#10;https://another.com&#10;third.b-cdn.net" autocomplete="off" spellcheck="false"></textarea>
             <button id="add-btn" type="button">Add</button>
           </div>
+          <p class="field-hint">Blockers this bypasses (optional, only applied when adding a single URL — leave blank to auto-fill later)</p>
+          <div id="add-blockers-grid" class="blocker-grid"></div>
           <p id="add-status" class="status"></p>
         </div>
 
@@ -482,8 +506,8 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
         <input id="edit-hosting" type="text" autocomplete="off" spellcheck="false" />
       </div>
     </div>
-    <label for="edit-blockers">Blockers (comma separated)</label>
-    <textarea id="edit-blockers" rows="2"></textarea>
+    <label for="edit-blockers">Blockers this bypasses</label>
+    <div id="edit-blockers-grid" class="blocker-grid"></div>
     <p id="edit-status" class="status"></p>
     <div class="actions">
       <button id="edit-cancel" type="button">Cancel</button>
@@ -528,7 +552,8 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
   var editName = document.getElementById('edit-name');
   var editStrict = document.getElementById('edit-strict');
   var editHosting = document.getElementById('edit-hosting');
-  var editBlockers = document.getElementById('edit-blockers');
+  var editBlockersGrid = document.getElementById('edit-blockers-grid');
+  var addBlockersGrid = document.getElementById('add-blockers-grid');
   var editStatus = document.getElementById('edit-status');
   var editCancel = document.getElementById('edit-cancel');
   var editSave = document.getElementById('edit-save');
@@ -536,6 +561,63 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
   var session = readCreds();
   var links = [];
   var editingId = null;
+
+  var BLOCKERS = [
+    { id: 'fortiguard', name: 'FortiGuard' },
+    { id: 'lightspeed', name: 'Lightspeed' },
+    { id: 'palo alto', name: 'Palo Alto' },
+    { id: 'blocksi web', name: 'Blocksi Web' },
+    { id: 'blocksi ai', name: 'Blocksi AI' },
+    { id: 'linewize', name: 'Linewize' },
+    { id: 'cisco umbrella', name: 'Cisco Umbrella' },
+    { id: 'securly', name: 'Securly' },
+    { id: 'goguardian', name: 'GoGuardian' },
+    { id: 'lanschool', name: 'LanSchool' },
+    { id: 'contentkeeper', name: 'ContentKeeper' },
+    { id: 'aristotlek12', name: 'AristotleK12' },
+    { id: 'senso cloud', name: 'Senso Cloud' },
+    { id: 'deledao', name: 'Deledao' },
+    { id: 'iboss', name: 'iBoss' },
+    { id: 'sophos', name: 'Sophos' },
+    { id: 'barracuda', name: 'Barracuda' },
+    { id: 'qustodio', name: 'Qustodio' },
+    { id: 'dns filter', name: 'DNS Filter' }
+  ];
+
+  function buildBlockerGrid(container) {
+    if (!container) return;
+    container.innerHTML = '';
+    BLOCKERS.forEach(function (b) {
+      var label = document.createElement('label');
+      label.className = 'blocker-check';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = b.id;
+      label.appendChild(cb);
+      var span = document.createElement('span');
+      span.textContent = b.name;
+      label.appendChild(span);
+      cb.addEventListener('change', function () { label.classList.toggle('checked', cb.checked); });
+      container.appendChild(label);
+    });
+  }
+
+  function getCheckedBlockers(container) {
+    if (!container) return [];
+    return Array.prototype.slice.call(container.querySelectorAll('input[type=checkbox]:checked')).map(function (cb) { return cb.value; });
+  }
+
+  function setCheckedBlockers(container, values) {
+    if (!container) return;
+    var set = new Set(Array.isArray(values) ? values : []);
+    Array.prototype.slice.call(container.querySelectorAll('input[type=checkbox]')).forEach(function (cb) {
+      cb.checked = set.has(cb.value);
+      cb.parentElement.classList.toggle('checked', cb.checked);
+    });
+  }
+
+  buildBlockerGrid(editBlockersGrid);
+  buildBlockerGrid(addBlockersGrid);
 
   function readCreds() {
     try {
@@ -800,7 +882,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     addBtn.disabled = true;
     addBtn.textContent = 'Adding...';
     addStatus.textContent = 'Saving ' + urls.length + ' URL' + (urls.length === 1 ? '' : 's') + '...';
-    adminFetch('POST', { urls: urls })
+    adminFetch('POST', { urls: urls, blockers: getCheckedBlockers(addBlockersGrid) })
       .then(function (data) {
         var added = Number(data.addedCount || (data.added && data.added.length) || 0);
         var dupes = Number(data.duplicateCount || (data.duplicates && data.duplicates.length) || 0);
@@ -811,7 +893,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
         if (bad) parts.push(bad + ' invalid');
         addStatus.textContent = parts.join(', ') || 'Nothing to add.';
         addStatus.classList.add(added > 0 && bad === 0 ? 'ok' : (added > 0 ? 'ok' : 'err'));
-        if (added > 0) newUrl.value = '';
+        if (added > 0) { newUrl.value = ''; setCheckedBlockers(addBlockersGrid, []); }
         loadLinks();
       })
       .catch(function (err) {
@@ -864,7 +946,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     editName.value = link.name || '';
     editStrict.value = link.strictness || 4;
     editHosting.value = link.hostingType || 'custom';
-    editBlockers.value = Array.isArray(link.blockers) ? link.blockers.join(', ') : '';
+    setCheckedBlockers(editBlockersGrid, link.blockers);
     editStatus.className = 'status';
     editStatus.textContent = '';
     editBackdrop.classList.add('open');
@@ -888,7 +970,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
       name: (editName.value || '').trim(),
       strictness: Number(editStrict.value) || 4,
       hostingType: (editHosting.value || '').trim() || 'custom',
-      blockers: (editBlockers.value || '').split(',').map(function (b) { return b.trim().toLowerCase(); }).filter(Boolean)
+      blockers: getCheckedBlockers(editBlockersGrid)
     };
     editStatus.className = 'status';
     editStatus.textContent = 'Saving...';
