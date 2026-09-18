@@ -3,12 +3,16 @@
  *
  * Replaces the previous random-shuffle approach with a weighted scoring
  * system that prefers:
- *   - Admin-promoted links, among the ones that match the user's blockers
  *   - Links that specifically target the user's chosen blockers (scarcity)
  *   - Newer links (freshness decay)
  *   - Reliable links (low failCount)
  *   - Hosting suffixes the user has historically accepted (per-session)
  *   - Avoidance of suffixes the user has been skipping (per-session)
+ *
+ * Final ranking is a weighted random draw (Efraimidis-Spirakis sampling):
+ * each link's score becomes a probability weight, so higher-scoring and
+ * admin-promoted links come out ahead *more often* without ever being
+ * guaranteed to win every request.
  *
  * Request body (POST /search):
  *   {
@@ -41,9 +45,9 @@ const WEIGHTS = {
 const FRESHNESS_HALF_LIFE_DAYS = 30;
 const SKIP_PENALTY_PER_HIT = 0.45;   // multiplier softening per skip on the same suffix
 const ACCEPT_BOOST_PER_HIT = 0.30;
-const TIE_BREAK_NOISE = 0.04;        // ±4% jitter to keep things from being deterministic
 const BROKEN_PENALTY_PER_HIT = 0.55; // soft penalty per broken hit on the same suffix
 const BROKEN_PENALTY_FLOOR   = 0.05; // never silence a suffix below this multiplier
+const PROMOTED_BOOST = 5;            // weight multiplier for admin-promoted links (higher odds, not a guarantee)
 
 // ─── CORS ─────────────────────────────────────────────────────
 function cors(event) {
@@ -206,8 +210,9 @@ function scoreLink(link, ctx) {
     : 1;
   score *= brokenMult;
 
-  // Tiny noise for tie-breaking diversity
-  score *= (1 + (Math.random() - 0.5) * TIE_BREAK_NOISE);
+  // Promoted links get a heavier weight for the random draw below, so they
+  // win more often without ever being deterministically forced to the top.
+  if (link.promoted) score *= PROMOTED_BOOST;
 
   return {
     score,
@@ -308,10 +313,11 @@ export async function handler(event) {
       })
       .map(link => ({ link, ...scoreLink(link, ctx) }))
       .filter(s => s.score !== -Infinity)
-      .sort((a, b) => {
-        const promotedDiff = (b.link.promoted ? 1 : 0) - (a.link.promoted ? 1 : 0);
-        return promotedDiff || (b.score - a.score);
-      })
+      // Weighted random sampling without replacement (Efraimidis-Spirakis):
+      // each candidate's score is a probability weight, so a higher score
+      // (or the promoted boost) makes a link win more often, not always.
+      .map(s => ({ ...s, randKey: Math.random() ** (1 / Math.max(0.0001, s.score)) }))
+      .sort((a, b) => b.randKey - a.randKey)
       .slice(0, limit);
 
     const links = candidates.map(c => {

@@ -1034,9 +1034,9 @@ var _CONFIG = {
 
     if (!resp.ok) throw new Error(`API returned ${resp.status}`);
     const data = await resp.json();
-    // Server already ranks by combined score (coverage/freshness/reliability/history);
-    // only re-sort here to guarantee promoted links lead, preserving server order otherwise.
-    const links = (data.links || []).slice().sort((a, b) => (b && b.promoted ? 1 : 0) - (a && a.promoted ? 1 : 0));
+    // Server already ranks by combined score, including a promoted-link boost
+    // (higher odds, not a guarantee) - trust its order as-is.
+    const links = data.links || [];
 
     const seen = new Set(shownDomains.map(d => d.toLowerCase()));
     seen.add(currentHostname);
