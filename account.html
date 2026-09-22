@@ -219,7 +219,7 @@
         </svg>
       </button>
       <h2 class="auth-modal-title">Enter Sign-In Code</h2>
-      <p class="auth-modal-subtitle">We emailed a 6-digit code to your account's email address.</p>
+      <p class="auth-modal-subtitle">We emailed a 6-digit code to your account's email address. Can't find it? Check your spam or junk folder.</p>
       <form class="auth-modal-form" id="twoFactorForm">
         <div class="auth-error" id="twoFactorError"></div>
         <div class="auth-success" id="twoFactorSuccess"></div>
@@ -260,6 +260,9 @@
           <button type="submit" class="auth-modal-submit" id="emailSubmitBtn">Send Code</button>
         </div>
       </form>
+      <p class="auth-modal-switch" id="emailResendRow" style="display:none;">
+        <a id="resendEmailCodeLink" style="cursor:pointer;">Resend code</a>
+      </p>
       <p class="auth-modal-switch" id="emailRemoveRow" style="display:none;">
         <a id="removeEmailLink" style="cursor:pointer;">Remove email from account</a>
       </p>
@@ -323,6 +326,8 @@
       const emailCodeField = document.getElementById('emailCodeField');
       const emailCodeInput = document.getElementById('emailCodeInput');
       const emailSubmitBtn = document.getElementById('emailSubmitBtn');
+      const emailResendRow = document.getElementById('emailResendRow');
+      const resendEmailCodeLink = document.getElementById('resendEmailCodeLink');
       const emailRemoveRow = document.getElementById('emailRemoveRow');
       const removeEmailLink = document.getElementById('removeEmailLink');
 
@@ -606,6 +611,7 @@
         emailCodeField.style.display = 'none';
         emailAddressInput.disabled = false;
         emailSubmitBtn.textContent = 'Send Code';
+        if (emailResendRow) emailResendRow.style.display = 'none';
 
         const session = NexoraAuth.getSession();
         if (session?.emailVerified && session.email) {
@@ -641,8 +647,10 @@
             emailAddressInput.disabled = true;
             emailCodeField.style.display = 'block';
             emailSubmitBtn.textContent = 'Verify Code';
-            emailSuccess.textContent = 'Code sent. Check your inbox.';
+            emailModalSubtitle.textContent = "We emailed a 6-digit code to your address. Can't find it? Check your spam or junk folder.";
+            emailSuccess.textContent = 'Code sent. Check your inbox (and spam folder).';
             emailSuccess.classList.add('show');
+            if (emailResendRow) emailResendRow.style.display = 'block';
           } else {
             const result = await NexoraAuth.confirmEmailVerification(emailCodeInput.value.trim());
             emailSuccess.textContent = 'Email verified!';
@@ -657,6 +665,43 @@
         }
 
         emailSubmitBtn.disabled = false;
+      });
+
+      // Rate-limit resend clicks in the UI (30s cooldown) — the API also
+      // rotates the code server-side each request.
+      function startResendCooldown(link, seconds) {
+        if (!link) return;
+        const originalText = link.textContent;
+        let remaining = seconds;
+        link.style.pointerEvents = 'none';
+        link.style.opacity = '0.55';
+        link.textContent = `Resend code (${remaining}s)`;
+        const iv = setInterval(() => {
+          remaining -= 1;
+          if (remaining <= 0) {
+            clearInterval(iv);
+            link.style.pointerEvents = '';
+            link.style.opacity = '';
+            link.textContent = originalText;
+          } else {
+            link.textContent = `Resend code (${remaining}s)`;
+          }
+        }, 1000);
+      }
+
+      resendEmailCodeLink?.addEventListener('click', async () => {
+        if (resendEmailCodeLink.style.pointerEvents === 'none') return;
+        try {
+          await NexoraAuth.startEmailVerification(emailAddressInput.value.trim());
+          emailError.classList.remove('show');
+          emailSuccess.textContent = 'A new code has been sent. Remember to check your spam folder.';
+          emailSuccess.classList.add('show');
+          startResendCooldown(resendEmailCodeLink, 30);
+        } catch (err) {
+          emailError.textContent = err.message || 'Failed to resend code';
+          emailError.classList.add('show');
+          emailSuccess.classList.remove('show');
+        }
       });
 
       removeEmailLink?.addEventListener('click', async () => {
@@ -728,11 +773,13 @@
 
       resendTwoFactorLink?.addEventListener('click', async () => {
         if (!pendingTwoFactor) return;
+        if (resendTwoFactorLink.style.pointerEvents === 'none') return;
         try {
           await NexoraAuth.resendTwoFactorCode(pendingTwoFactor.username, pendingTwoFactor.pendingToken);
-          twoFactorSuccess.textContent = 'A new code has been sent.';
+          twoFactorSuccess.textContent = 'A new code has been sent. Remember to check your spam folder.';
           twoFactorSuccess.classList.add('show');
           twoFactorError.classList.remove('show');
+          startResendCooldown(resendTwoFactorLink, 30);
         } catch (err) {
           twoFactorError.textContent = err.message || 'Failed to resend code';
           twoFactorError.classList.add('show');
