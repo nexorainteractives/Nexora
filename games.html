@@ -327,7 +327,7 @@
     /* Section title accent bar */
     .game-section.glass-section .section-header {
       position: relative;
-      z-index: 2;
+      z-index: 3;
     }
 
     .game-section.glass-section .section-title {
@@ -413,13 +413,13 @@
   <style>
     /* Tag Filter Bar */
     .tag-filter-bar {
-      position: relative;
-      top: unset;
+      position: sticky;
+      top: 82px; /* fallback: search bar height, refined by JS */
       z-index: 99;
       background: transparent;
       border-top: 1px solid var(--g-border);
       border-bottom: 1px solid var(--g-border);
-      padding: 10px 0;
+      padding: 6px 0;
       transition: left 0.3s ease;
     }
     .tag-filter-inner {
@@ -436,7 +436,7 @@
       height: 32px;
       border-radius: 50%;
       border: 1px solid var(--g-border);
-      background: color-mix(in srgb, var(--g-panel) 80%, transparent);
+      background: var(--g-panel-2);
       color: var(--g-muted);
       display: flex;
       align-items: center;
@@ -468,7 +468,7 @@
     .tag-pill {
       flex-shrink: 0;
       padding: 6px 16px;
-      background: color-mix(in srgb, var(--g-panel) 70%, transparent);
+      background: var(--g-panel-2);
       color: var(--g-muted);
       border: 1.5px solid var(--g-border);
       border-radius: 20px;
@@ -1180,6 +1180,27 @@
           tagPill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
           updateAllGamesTitle();
         }
+      }
+    })();
+
+    // Keep the sticky tag filter bar positioned directly below the sticky
+    // search bar instead of a hardcoded offset, since the search bar's
+    // rendered height can vary across viewport sizes. The bar's own padding
+    // (not an extra offset here) provides the visual breathing room.
+    (function syncTagBarStickyOffset() {
+      const searchBar = document.querySelector('.search-bar');
+      const tagBar = document.getElementById('tagFilterBar');
+      if (!searchBar || !tagBar) return;
+      function applyOffset() {
+        tagBar.style.top = searchBar.getBoundingClientRect().height + 'px';
+      }
+      applyOffset();
+      // Re-sync on any layout shift (font load, wrapping, viewport resize),
+      // not just window resize, so the two bars never drift apart/overlap.
+      if (window.ResizeObserver) {
+        new ResizeObserver(applyOffset).observe(searchBar);
+      } else {
+        window.addEventListener('resize', applyOffset);
       }
     })();
 

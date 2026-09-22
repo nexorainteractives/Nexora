@@ -61,6 +61,31 @@
 
               <div class="policy-block">
                 <div class="policy-info">
+                  <p class="policy-title">Email Address</p>
+                  <p class="policy-desc" id="emailStatusDesc">No email added</p>
+                </div>
+                <div class="policy-actions">
+                  <button class="policy-btn" id="manageEmailBtn">Add Email</button>
+                </div>
+              </div>
+
+              <div class="policy-block">
+                <div class="policy-info">
+                  <p class="policy-title">Two-Factor Authentication</p>
+                  <p class="policy-desc" id="twoFADesc">Verify an email to enable 2FA</p>
+                </div>
+                <div class="policy-actions">
+                  <div class="toggle" tabindex="0" role="switch" aria-checked="false" id="twoFAToggle" aria-label="Toggle two-factor authentication">
+                    <input id="twoFAToggleInput" type="checkbox" aria-hidden="true" />
+                    <span class="toggle-track" aria-hidden="true">
+                      <span class="toggle-thumb" aria-hidden="true"></span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="policy-block">
+                <div class="policy-info">
                   <p class="policy-title">Change Username</p>
                   <p class="policy-desc">Update your display name</p>
                 </div>
@@ -148,7 +173,7 @@
         <div class="auth-success" id="authSuccess"></div>
 
         <div class="auth-field">
-          <label for="authUsername">Username</label>
+          <label for="authUsername" id="authUsernameLabel">Username</label>
           <input type="text" id="authUsername" name="username" placeholder="Enter username" autocomplete="username" required>
         </div>
 
@@ -182,6 +207,62 @@
     </div>
   </div>
 
+  <!-- Two-Factor sign-in modal -->
+  <div class="auth-modal-overlay" id="twoFactorModal">
+    <div class="auth-modal">
+      <button class="auth-modal-close" id="twoFactorModalClose" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+      <h2 class="auth-modal-title">Enter Sign-In Code</h2>
+      <p class="auth-modal-subtitle">We emailed a 6-digit code to your account's email address.</p>
+      <form class="auth-modal-form" id="twoFactorForm">
+        <div class="auth-error" id="twoFactorError"></div>
+        <div class="auth-success" id="twoFactorSuccess"></div>
+        <div class="auth-field">
+          <label for="twoFactorCodeInput">Verification Code</label>
+          <input type="text" id="twoFactorCodeInput" placeholder="6-digit code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+        </div>
+        <div class="auth-modal-actions">
+          <button type="submit" class="auth-modal-submit" id="twoFactorSubmitBtn">Verify &amp; Sign In</button>
+        </div>
+      </form>
+      <p class="auth-modal-switch"><a id="resendTwoFactorLink" style="cursor:pointer;">Resend code</a></p>
+    </div>
+  </div>
+
+  <!-- Email management modal -->
+  <div class="auth-modal-overlay" id="emailModal">
+    <div class="auth-modal">
+      <button class="auth-modal-close" id="emailModalClose" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+      <h2 class="auth-modal-title" id="emailModalTitle">Add Email</h2>
+      <p class="auth-modal-subtitle" id="emailModalSubtitle">Add an email to enable two-factor authentication.</p>
+      <form class="auth-modal-form" id="emailForm">
+        <div class="auth-error" id="emailError"></div>
+        <div class="auth-success" id="emailSuccess"></div>
+        <div class="auth-field" id="emailAddressField">
+          <label for="emailAddressInput">Email Address</label>
+          <input type="email" id="emailAddressInput" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="auth-field" id="emailCodeField" style="display:none;">
+          <label for="emailCodeInput">Verification Code</label>
+          <input type="text" id="emailCodeInput" placeholder="6-digit code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        </div>
+        <div class="auth-modal-actions">
+          <button type="submit" class="auth-modal-submit" id="emailSubmitBtn">Send Code</button>
+        </div>
+      </form>
+      <p class="auth-modal-switch" id="emailRemoveRow" style="display:none;">
+        <a id="removeEmailLink" style="cursor:pointer;">Remove email from account</a>
+      </p>
+    </div>
+  </div>
+
   <script>
     // Account page: auth modal, profile UI, data export/import, and glow tracking.
     (function() {
@@ -191,6 +272,7 @@
       const authError = document.getElementById('authError');
       const authSuccess = document.getElementById('authSuccess');
       const authUsername = document.getElementById('authUsername');
+      const authUsernameLabel = document.getElementById('authUsernameLabel');
       const authPassword = document.getElementById('authPassword');
       const authCurrentPassword = document.getElementById('authCurrentPassword');
       const authConfirmPassword = document.getElementById('authConfirmPassword');
@@ -219,6 +301,40 @@
       const downloadBtn = document.getElementById('downloadCookie');
       const uploadBtn = document.getElementById('uploadCookie');
 
+      // Email + 2FA elements
+      const manageEmailBtn = document.getElementById('manageEmailBtn');
+      const emailStatusDesc = document.getElementById('emailStatusDesc');
+      const twoFAToggle = document.getElementById('twoFAToggle');
+      const twoFAToggleInput = document.getElementById('twoFAToggleInput');
+      const twoFADesc = document.getElementById('twoFADesc');
+
+      const emailModal = document.getElementById('emailModal');
+      const emailModalTitle = document.getElementById('emailModalTitle');
+      const emailModalSubtitle = document.getElementById('emailModalSubtitle');
+      const emailModalClose = document.getElementById('emailModalClose');
+      const emailForm = document.getElementById('emailForm');
+      const emailError = document.getElementById('emailError');
+      const emailSuccess = document.getElementById('emailSuccess');
+      const emailAddressField = document.getElementById('emailAddressField');
+      const emailAddressInput = document.getElementById('emailAddressInput');
+      const emailCodeField = document.getElementById('emailCodeField');
+      const emailCodeInput = document.getElementById('emailCodeInput');
+      const emailSubmitBtn = document.getElementById('emailSubmitBtn');
+      const emailRemoveRow = document.getElementById('emailRemoveRow');
+      const removeEmailLink = document.getElementById('removeEmailLink');
+
+      const twoFactorModal = document.getElementById('twoFactorModal');
+      const twoFactorModalClose = document.getElementById('twoFactorModalClose');
+      const twoFactorForm = document.getElementById('twoFactorForm');
+      const twoFactorError = document.getElementById('twoFactorError');
+      const twoFactorSuccess = document.getElementById('twoFactorSuccess');
+      const twoFactorCodeInput = document.getElementById('twoFactorCodeInput');
+      const twoFactorSubmitBtn = document.getElementById('twoFactorSubmitBtn');
+      const resendTwoFactorLink = document.getElementById('resendTwoFactorLink');
+
+      let pendingTwoFactor = null; // { username, pendingToken }
+      let emailStep = 'enter'; // 'enter' or 'confirm'
+
       let authMode = 'login'; // 'login', 'register', 'changePassword', 'changeUsername'
 
       function openModal(mode) {
@@ -235,6 +351,8 @@
         authUsername.closest('.auth-field').style.display = 'block';
         authPassword.closest('.auth-field').style.display = 'block';
         authUsername.disabled = false;
+        authUsernameLabel.textContent = 'Username';
+        authUsername.placeholder = 'Enter username';
         authRegisterHint.style.display = 'none';
         authSubtitle.style.display = 'block';
         authDivider.style.display = '';
@@ -243,6 +361,8 @@
         if (mode === 'login') {
           modalTitle.textContent = 'Sign In';
           authSubtitle.textContent = 'Welcome back. Sign in to sync your settings and data.';
+          authUsernameLabel.textContent = 'Username or Email';
+          authUsername.placeholder = 'Enter username or email';
           authPasswordLabel.textContent = 'Password';
           authPassword.placeholder = 'Enter your password';
           authPassword.autocomplete = 'current-password';
@@ -316,9 +436,37 @@
           profileLoggedIn.style.display = 'flex';
           profileUsername.textContent = session.displayName || session.username;
           profileAvatar.textContent = (session.displayName || session.username).charAt(0).toUpperCase();
+          updateEmailAndTwoFAUI(session);
         } else {
           profileLoggedOut.style.display = 'block';
           profileLoggedIn.style.display = 'none';
+        }
+      }
+
+      function updateEmailAndTwoFAUI(session) {
+        if (session.emailVerified && session.email) {
+          emailStatusDesc.textContent = session.email;
+          manageEmailBtn.textContent = 'Change';
+          emailRemoveRow.style.display = 'block';
+        } else {
+          emailStatusDesc.textContent = 'No email added';
+          manageEmailBtn.textContent = 'Add Email';
+          emailRemoveRow.style.display = 'none';
+        }
+
+        const twoFAEnabled = !!session.twoFAEnabled;
+        twoFAToggle.classList.toggle('active', twoFAEnabled);
+        twoFAToggle.setAttribute('aria-checked', twoFAEnabled ? 'true' : 'false');
+        twoFAToggleInput.checked = twoFAEnabled;
+
+        if (!session.emailVerified) {
+          twoFADesc.textContent = 'Verify an email to enable 2FA';
+          twoFAToggle.classList.add('disabled');
+        } else {
+          twoFADesc.textContent = twoFAEnabled
+            ? 'A code will be emailed to you at sign-in'
+            : 'Off — add an extra layer of security';
+          twoFAToggle.classList.remove('disabled');
         }
       }
 
@@ -398,9 +546,15 @@
 
         try {
           if (authMode === 'login') {
-            await NexoraAuth.login(authUsername.value, authPassword.value);
-            showSuccess('Logged in! Applying your saved settings...');
-            // Page will reload automatically if cloud data exists
+            const result = await NexoraAuth.login(authUsername.value, authPassword.value);
+            if (result && result.requires2FA) {
+              pendingTwoFactor = { username: result.username, pendingToken: result.pendingToken };
+              closeModal();
+              openTwoFactorModal();
+            } else {
+              showSuccess('Logged in! Applying your saved settings...');
+              // Page will reload automatically if cloud data exists
+            }
           } else if (authMode === 'register') {
             if (authPassword.value !== authConfirmPassword.value) {
               throw new Error('Passwords do not match');
@@ -435,6 +589,151 @@
       authModalClose?.addEventListener('click', closeModal);
       modal?.addEventListener('click', (e) => {
         if (e.target === modal) closeModal();
+      });
+
+      // ── Email verification modal ──
+      function openEmailModal() {
+        emailStep = 'enter';
+        emailError.textContent = '';
+        emailError.classList.remove('show');
+        emailSuccess.textContent = '';
+        emailSuccess.classList.remove('show');
+        emailForm.reset();
+        emailAddressField.style.display = 'block';
+        emailCodeField.style.display = 'none';
+        emailAddressInput.disabled = false;
+        emailSubmitBtn.textContent = 'Send Code';
+
+        const session = NexoraAuth.getSession();
+        if (session?.emailVerified && session.email) {
+          emailModalTitle.textContent = 'Change Email';
+          emailModalSubtitle.textContent = 'Enter a new email address to replace your current one.';
+        } else {
+          emailModalTitle.textContent = 'Add Email';
+          emailModalSubtitle.textContent = 'Add an email to enable two-factor authentication.';
+        }
+
+        emailModal.classList.add('active');
+      }
+
+      function closeEmailModal() {
+        emailModal.classList.remove('active');
+      }
+
+      manageEmailBtn?.addEventListener('click', openEmailModal);
+      emailModalClose?.addEventListener('click', closeEmailModal);
+      emailModal?.addEventListener('click', (e) => {
+        if (e.target === emailModal) closeEmailModal();
+      });
+
+      emailForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        emailSubmitBtn.disabled = true;
+        emailError.classList.remove('show');
+
+        try {
+          if (emailStep === 'enter') {
+            await NexoraAuth.startEmailVerification(emailAddressInput.value.trim());
+            emailStep = 'confirm';
+            emailAddressInput.disabled = true;
+            emailCodeField.style.display = 'block';
+            emailSubmitBtn.textContent = 'Verify Code';
+            emailSuccess.textContent = 'Code sent. Check your inbox.';
+            emailSuccess.classList.add('show');
+          } else {
+            const result = await NexoraAuth.confirmEmailVerification(emailCodeInput.value.trim());
+            emailSuccess.textContent = 'Email verified!';
+            emailSuccess.classList.add('show');
+            updateEmailAndTwoFAUI(NexoraAuth.getSession());
+            setTimeout(closeEmailModal, 1000);
+          }
+        } catch (err) {
+          emailError.textContent = err.message || 'An error occurred';
+          emailError.classList.add('show');
+          emailSuccess.classList.remove('show');
+        }
+
+        emailSubmitBtn.disabled = false;
+      });
+
+      removeEmailLink?.addEventListener('click', async () => {
+        if (!window.confirm('Remove your email from this account? This will also disable two-factor authentication.')) return;
+        try {
+          await NexoraAuth.removeEmail();
+          updateEmailAndTwoFAUI(NexoraAuth.getSession());
+          closeEmailModal();
+        } catch (err) {
+          if (window.NexoraNotify) NexoraNotify.error(err.message || 'Failed to remove email');
+        }
+      });
+
+      // ── Two-factor toggle ──
+      twoFAToggle?.addEventListener('click', async () => {
+        const session = NexoraAuth.getSession();
+        if (!session?.emailVerified) {
+          if (window.NexoraNotify) NexoraNotify.error('Verify an email address before enabling two-factor authentication.');
+          return;
+        }
+        const nextState = !session.twoFAEnabled;
+        try {
+          await NexoraAuth.toggleTwoFactor(nextState);
+          updateEmailAndTwoFAUI(NexoraAuth.getSession());
+          if (window.NexoraNotify) NexoraNotify.success(nextState ? 'Two-factor authentication enabled.' : 'Two-factor authentication disabled.');
+        } catch (err) {
+          if (window.NexoraNotify) NexoraNotify.error(err.message || 'Failed to update two-factor authentication');
+        }
+      });
+
+      // ── Two-factor sign-in modal ──
+      function openTwoFactorModal() {
+        twoFactorError.textContent = '';
+        twoFactorError.classList.remove('show');
+        twoFactorSuccess.textContent = '';
+        twoFactorSuccess.classList.remove('show');
+        twoFactorForm.reset();
+        twoFactorModal.classList.add('active');
+      }
+
+      function closeTwoFactorModal() {
+        twoFactorModal.classList.remove('active');
+        pendingTwoFactor = null;
+      }
+
+      twoFactorModalClose?.addEventListener('click', closeTwoFactorModal);
+      twoFactorModal?.addEventListener('click', (e) => {
+        if (e.target === twoFactorModal) closeTwoFactorModal();
+      });
+
+      twoFactorForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!pendingTwoFactor) return;
+        twoFactorSubmitBtn.disabled = true;
+
+        try {
+          await NexoraAuth.verifyTwoFactor(pendingTwoFactor.username, pendingTwoFactor.pendingToken, twoFactorCodeInput.value.trim());
+          twoFactorSuccess.textContent = 'Signed in! Applying your saved settings...';
+          twoFactorSuccess.classList.add('show');
+          twoFactorError.classList.remove('show');
+        } catch (err) {
+          twoFactorError.textContent = err.message || 'Invalid or expired code';
+          twoFactorError.classList.add('show');
+          twoFactorSuccess.classList.remove('show');
+        }
+
+        twoFactorSubmitBtn.disabled = false;
+      });
+
+      resendTwoFactorLink?.addEventListener('click', async () => {
+        if (!pendingTwoFactor) return;
+        try {
+          await NexoraAuth.resendTwoFactorCode(pendingTwoFactor.username, pendingTwoFactor.pendingToken);
+          twoFactorSuccess.textContent = 'A new code has been sent.';
+          twoFactorSuccess.classList.add('show');
+          twoFactorError.classList.remove('show');
+        } catch (err) {
+          twoFactorError.textContent = err.message || 'Failed to resend code';
+          twoFactorError.classList.add('show');
+        }
       });
 
       downloadBtn?.addEventListener('click', (e) => { e.preventDefault(); exportSettings(); });

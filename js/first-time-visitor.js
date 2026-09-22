@@ -315,7 +315,12 @@
         if (!user || !pass) { err.textContent = 'Please enter username and password'; err.style.display = 'block'; return; }
         submitBtn.disabled = true; submitBtn.textContent = 'Logging in...';
         try {
-          if (window.NexoraAuth) { await window.NexoraAuth.login(user, pass, true); }
+          if (window.NexoraAuth) {
+            const result = await window.NexoraAuth.login(user, pass, true);
+            if (result && result.requires2FA) {
+              throw new Error('This account has two-factor authentication enabled. Please sign in from the Account page to enter your emailed code.');
+            }
+          }
           else throw new Error('Auth service not available');
         } catch (e) {
           err.textContent = e.message || 'Login failed'; err.style.display = 'block';
@@ -797,7 +802,10 @@
             const user = document.getElementById('ftm-log-user').value.trim();
             const pass = document.getElementById('ftm-log-pass').value;
             if (!user || !pass) throw new Error('Please enter username and password');
-            await window.NexoraAuth.login(user, pass, true);
+            const result = await window.NexoraAuth.login(user, pass, true);
+            if (result && result.requires2FA) {
+              throw new Error('This account has two-factor authentication enabled. Please sign in from the Account page to enter your emailed code.');
+            }
           }
         } catch (e) {
           errEl.textContent = e.message || 'An error occurred';

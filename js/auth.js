@@ -97,7 +97,10 @@
               username: result.username,
               displayName: result.displayName,
               token: result.token,
-              isAdmin: result.isAdmin || false
+              isAdmin: result.isAdmin || false,
+              email: result.email || null,
+              emailVerified: !!result.emailVerified,
+              twoFAEnabled: !!result.twoFAEnabled
             };
             console.log('[NexoraAuth] Migrated to token-only session for:', result.username);
             startAutoSync();
@@ -136,7 +139,10 @@
           username: result.username,
           displayName: result.displayName,
           token: result.token,
-          isAdmin: result.isAdmin || false
+          isAdmin: result.isAdmin || false,
+          email: result.email || null,
+          emailVerified: !!result.emailVerified,
+          twoFAEnabled: !!result.twoFAEnabled
         };
         console.log('[NexoraAuth] Session refreshed for:', username);
         startAutoSync();
@@ -255,7 +261,10 @@
         username: result.username,
         displayName: result.displayName,
         token: result.token,
-        isAdmin: result.isAdmin || false
+        isAdmin: result.isAdmin || false,
+        email: null,
+        emailVerified: false,
+        twoFAEnabled: false
       };
       notifyListeners();
       
@@ -274,15 +283,23 @@
   }
 
   /**
-   * Login user
+   * Login user. Accepts either a username or an email address as the
+   * identifier. If the account has 2FA enabled, this resolves with
+   * { requires2FA: true, username, pendingToken } instead of completing
+   * the login — call verifyTwoFactor() with the emailed code to finish.
    * @param {boolean} reloadAfterLogin - Whether to reload the page after applying cloud data
    */
   async function login(username, password, reloadAfterLogin = true) {
     const result = await apiRequest('/auth/login', 'POST', { username, password });
+
+    if (result.requires2FA) {
+      return result;
+    }
+
     if (result.success) {
       // Check if user is banned before completing login
       try {
-        const banCheck = await checkBanStatus(username);
+        const banCheck = await checkBanStatus(result.username);
         if (banCheck && banCheck.banned) {
           const reason = banCheck.reason || 'No reason given';
           const expires = banCheck.expiresAt
@@ -297,13 +314,16 @@
       }
 
       // Save token for auto-refresh (no password stored)
-      saveCredentials(username, result.token);
+      saveCredentials(result.username, result.token);
       
       currentSession = {
         username: result.username,
         displayName: result.displayName,
         token: result.token,
-        isAdmin: result.isAdmin || false
+        isAdmin: result.isAdmin || false,
+        email: result.email || null,
+        emailVerified: !!result.emailVerified,
+        twoFAEnabled: !!result.twoFAEnabled
       };
       notifyListeners();
       
@@ -322,6 +342,124 @@
       } else {
         startAutoSync();
       }
+    }
+    return result;
+  }
+
+  /**
+   * Complete a login that required a 2FA code.
+   * @param {boolean} reloadAfterLogin - Whether to reload the page after applying cloud data
+   */
+  async function verifyTwoFactor(username, pendingToken, code, reloadAfterLogin = true) {
+    const result = await apiRequest('/auth/2fa/verify', 'POST', { username, pendingToken, code });
+
+    if (result.success) {
+      try {
+        const banCheck = await checkBanStatus(result.username);
+        if (banCheck && banCheck.banned) {
+          const reason = banCheck.reason || 'No reason given';
+          const expires = banCheck.expiresAt
+            ? 'Expires: ' + new Date(banCheck.expiresAt).toLocaleString()
+            : 'Permanent';
+          throw new Error(`Your account is ${banCheck.type === 'mute' ? 'muted' : 'banned'}. Reason: ${reason} (${expires})`);
+        }
+      } catch (banErr) {
+        if (banErr.message.includes('banned') || banErr.message.includes('muted')) throw banErr;
+        console.warn('[NexoraAuth] Ban check failed, proceeding:', banErr.message);
+      }
+
+      saveCredentials(result.username, result.token);
+
+      currentSession = {
+        username: result.username,
+        displayName: result.displayName,
+        token: result.token,
+        isAdmin: result.isAdmin || false,
+        email: result.email || null,
+        emailVerified: !!result.emailVerified,
+        twoFAEnabled: !!result.twoFAEnabled
+      };
+      notifyListeners();
+
+      const cloudData = await loadCloudData();
+
+      if (reloadAfterLogin && cloudData && Object.keys(cloudData).length > 0) {
+        setTimeout(() => {
+          const currentRoute = window.location.pathname;
+          window.location.replace('/?route=' + encodeURIComponent(currentRoute));
+        }, 500);
+      } else {
+        startAutoSync();
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Resend the pending 2FA sign-in code.
+   */
+  async function resendTwoFactorCode(username, pendingToken) {
+    return apiRequest('/auth/2fa/resend', 'POST', { username, pendingToken });
+  }
+
+  /**
+   * Enable or disable two-factor authentication (requires a verified email).
+   */
+  async function toggleTwoFactor(enabled) {
+    if (!currentSession) throw new Error('Not logged in');
+    const result = await apiRequest('/auth/2fa/toggle', 'POST', {
+      username: currentSession.username,
+      token: currentSession.token,
+      enabled
+    });
+    if (result.success) {
+      currentSession = { ...currentSession, twoFAEnabled: result.twoFAEnabled };
+      notifyListeners();
+    }
+    return result;
+  }
+
+  /**
+   * Send a verification code to a new email address.
+   */
+  async function startEmailVerification(email) {
+    if (!currentSession) throw new Error('Not logged in');
+    return apiRequest('/auth/email/start', 'POST', {
+      username: currentSession.username,
+      token: currentSession.token,
+      email
+    });
+  }
+
+  /**
+   * Confirm an email address using the emailed code.
+   */
+  async function confirmEmailVerification(code) {
+    if (!currentSession) throw new Error('Not logged in');
+    const result = await apiRequest('/auth/email/confirm', 'POST', {
+      username: currentSession.username,
+      token: currentSession.token,
+      code
+    });
+    if (result.success) {
+      currentSession = { ...currentSession, email: result.email, emailVerified: true };
+      notifyListeners();
+    }
+    return result;
+  }
+
+  /**
+   * Remove the verified email from the account (also disables 2FA).
+   */
+  async function removeEmail() {
+    if (!currentSession) throw new Error('Not logged in');
+    const result = await apiRequest('/auth/email/remove', 'POST', {
+      username: currentSession.username,
+      token: currentSession.token
+    });
+    if (result.success) {
+      currentSession = { ...currentSession, email: null, emailVerified: false, twoFAEnabled: false };
+      notifyListeners();
     }
     return result;
   }
@@ -652,6 +790,12 @@
     get authResolved() { return authResolved; },
     register,
     login,
+    verifyTwoFactor,
+    resendTwoFactorCode,
+    toggleTwoFactor,
+    startEmailVerification,
+    confirmEmailVerification,
+    removeEmail,
     logout,
     changePassword,
     changeUsername,

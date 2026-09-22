@@ -28,14 +28,25 @@
 
 * { box-sizing: border-box; }
 
-html, body {
-  min-height: 100vh; 
-  height: auto; 
+html {
+  min-height: 100vh;
   margin: 0;
   padding: 0;
   width: 100%;
   overflow-x: hidden;
-  overflow-y: auto; 
+  overflow-y: auto;
+}
+
+/* body must not also be a scroll container (overflow: visible), otherwise
+   it competes with html for document.scrollingElement and breaks every
+   position: sticky element on the page (e.g. the search bar / tag filter). */
+body {
+  min-height: 100vh;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow: visible;
 }
 
 body {
@@ -833,6 +844,8 @@ html.performance-fast body {
   justify-content: space-between;
   margin-bottom: 16px;
   gap: 12px;
+  position: relative;
+  z-index: 3;
 }
 
 .section-title {
@@ -873,6 +886,7 @@ html.performance-fast body {
 
 .section-scroll-container {
   position: relative;
+  z-index: 2;
   overflow-x: auto;
   overflow-y: visible;
   scroll-behavior: smooth;
