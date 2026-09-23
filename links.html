@@ -458,6 +458,62 @@ body { background: transparent; color: var(--text); }
   .lf-open-btn { padding: 16px 24px; font-size: 1rem; }
   .lf-open-btn i { font-size: 1.1rem; }
 }
+
+/* ─── Sign-in footer ─── */
+.lf-account-bar {
+  width: 100%; max-width: 640px; margin: 14px auto 0;
+  display: flex; justify-content: center;
+}
+.lf-account-status {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+  padding: 10px 18px; border-radius: 999px; font-size: 13px; color: var(--lf-muted);
+  background: var(--lf-glass); border: 1px solid var(--lf-glass-border);
+  backdrop-filter: blur(var(--lf-glass-blur));
+}
+.lf-account-status.hidden { display: none; }
+.lf-account-status i { color: var(--lf-accent); }
+.lf-account-link {
+  background: none; border: none; padding: 0; margin-left: 4px;
+  color: var(--lf-accent); font-weight: 700; font-size: 13px; cursor: pointer;
+  text-decoration: underline;
+}
+.lf-account-tier {
+  display: inline-block; padding: 2px 8px; border-radius: 20px;
+  background: var(--accent-gradient); color: var(--lf-on-accent);
+  font-size: 10px; font-weight: 800; letter-spacing: 1px;
+}
+
+/* ─── Minimal sign-in modal ─── */
+.lf-auth-overlay {
+  position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+  opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+.lf-auth-overlay.open { opacity: 1; visibility: visible; }
+.lf-auth-modal {
+  position: relative; width: min(380px, 100%); background: var(--lf-panel);
+  border: 1px solid var(--lf-glass-border); border-radius: 18px; padding: 28px 24px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+}
+.lf-auth-close {
+  position: absolute; top: 12px; right: 14px; background: none; border: none;
+  color: var(--lf-muted); font-size: 22px; cursor: pointer; line-height: 1;
+}
+.lf-auth-title { margin: 0 0 6px; font-size: 1.4rem; font-weight: 800; color: var(--lf-text); }
+.lf-auth-subtitle { margin: 0 0 18px; font-size: 0.9rem; color: var(--lf-muted); }
+.lf-auth-error {
+  display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 8px;
+  background: rgba(239,68,68,0.12); color: #fecaca; font-size: 13px;
+}
+.lf-auth-error.show { display: block; }
+.lf-auth-field { margin-bottom: 14px; }
+.lf-auth-field label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--lf-muted); }
+.lf-auth-field input {
+  width: 100%; padding: 10px 12px; border-radius: 8px; box-sizing: border-box;
+  border: 1px solid var(--lf-glass-border); background: rgba(0,0,0,0.25); color: var(--lf-text); font-size: 14px;
+}
+.lf-auth-switch { margin: 14px 0 0; font-size: 13px; color: var(--lf-muted); text-align: center; }
+.lf-auth-switch a { color: var(--lf-accent); font-weight: 700; cursor: pointer; text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -578,14 +634,58 @@ body { background: transparent; color: var(--text); }
       <section class="lf-screen hidden" id="lf-limit">
         <div class="lf-limit-icon"><i class="fas fa-clock"></i></div>
         <div class="lf-limit-text">
-          <h2>Come back tomorrow!</h2>
-          <p>You've used all <strong>5 searches</strong> for today.</p>
-          <p>New searches unlock when the day resets.</p>
+          <h2 id="lf-limit-title">Come back tomorrow!</h2>
+          <p>You've used all <strong id="lf-limit-count">5 searches</strong> for today.</p>
+          <p id="lf-limit-desc">New searches unlock when the day resets.</p>
           <p class="lf-limit-reset" id="lf-limit-reset"><i class="fas fa-hourglass-half"></i> <span></span></p>
         </div>
       </section>
 
     </div>
+
+    <!-- Sign-in footer: lets Pro members sign in so their higher search cap applies here too. -->
+    <footer class="lf-account-bar" id="lf-account-bar">
+      <div class="lf-account-status" id="lf-account-loggedout">
+        <i class="fas fa-crown" aria-hidden="true"></i>
+        <span>Premium member? <button type="button" class="lf-account-link" id="lf-account-signin">Sign in</button> to unlock 10 searches/day.</span>
+      </div>
+      <div class="lf-account-status hidden" id="lf-account-loggedin">
+        <i class="fas fa-user" aria-hidden="true"></i>
+        <span>Signed in as <b id="lf-account-username"></b> <span id="lf-account-tier" class="lf-account-tier"></span></span>
+        <button type="button" class="lf-account-link" id="lf-account-signout">Sign out</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- Minimal sign-in modal (mirrors account.html's auth modal, trimmed down) -->
+<div class="lf-auth-overlay" id="lfAuthModal">
+  <div class="lf-auth-modal">
+    <button type="button" class="lf-auth-close" id="lfAuthClose" aria-label="Close">&times;</button>
+    <h2 class="lf-auth-title" id="lfAuthTitle">Sign In</h2>
+    <p class="lf-auth-subtitle" id="lfAuthSubtitle">Sign in to apply your Nexora Pro benefits here.</p>
+    <form class="lf-auth-form" id="lfAuthForm">
+      <div class="lf-auth-error" id="lfAuthError"></div>
+      <div class="lf-auth-field">
+        <label for="lfAuthUsername">Username</label>
+        <input type="text" id="lfAuthUsername" autocomplete="username" required />
+      </div>
+      <div class="lf-auth-field">
+        <label for="lfAuthPassword">Password</label>
+        <input type="password" id="lfAuthPassword" autocomplete="current-password" required />
+      </div>
+      <button type="submit" class="lf-big-btn" id="lfAuthSubmit">Sign In</button>
+    </form>
+    <form class="lf-auth-form hidden" id="lfAuthCodeForm">
+      <div class="lf-auth-error" id="lfAuthCodeError"></div>
+      <p class="lf-auth-subtitle" style="margin:0 0 14px;">Enter the 6-digit code we emailed you.</p>
+      <div class="lf-auth-field">
+        <label for="lfAuthCode">Code</label>
+        <input type="text" inputmode="numeric" maxlength="6" id="lfAuthCode" autocomplete="one-time-code" required />
+      </div>
+      <button type="submit" class="lf-big-btn" id="lfAuthCodeSubmit">Verify</button>
+    </form>
+    <p class="lf-auth-switch">Don't have an account? <a id="lfAuthSwitch">Create one</a></p>
   </div>
 </div>
 
@@ -650,13 +750,17 @@ body { background: transparent; color: var(--text); }
 var _CONFIG = {
   linkFinderApiUrl: "https://8tz5t8akcd.execute-api.us-east-2.amazonaws.com"
 };
+</script>
+<script src="/config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/pro.js"></script>
 
+<script>
 /* Nexora Link Finder - Friendly 3-step flow */
 (function () {
   'use strict';
 
   const API_URL = _CONFIG.linkFinderApiUrl;
-  const DAILY_LIMIT = 5;
   const STORAGE_KEY  = 'lf-daily';
   const SHOWN_KEY    = 'lf-shown-domains';
   const SKIPPED_KEY  = 'lf-skipped-hosts';   // session-scoped
@@ -665,6 +769,18 @@ var _CONFIG = {
   const MAX_SKIPPED  = 50;
   const MAX_ACCEPTED = 30;
   const MAX_BROKEN   = 200;
+
+  // Daily search cap follows the signed-in user's Pro tier (5 free / 10 Pro).
+  // Falls back to the free cap if NexoraPro hasn't loaded yet.
+  function getDailyLimit() {
+    try {
+      if (window.NexoraPro && typeof window.NexoraPro.getLimits === 'function') {
+        var lim = window.NexoraPro.getLimits().linkFinderPerSession;
+        if (Number.isFinite(lim)) return lim;
+      }
+    } catch (_) {}
+    return 5;
+  }
 
   // Safe storage wrappers with in-memory fallback for sandboxed/iframe
   // contexts where sessionStorage / localStorage throw SecurityError.
@@ -767,16 +883,29 @@ var _CONFIG = {
     catch { return ''; }
   }
 
-  function getTodayKey() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // Reset cycle length follows the signed-in user's tier, same as the
+  // Link Finder chat cooldown (24h free / 6h Pro) — NOT a fixed calendar
+  // day. A pure midnight reset ignored the Pro perk entirely: Pro users
+  // still had to wait until the next calendar day like free users, just
+  // with a higher cap. Falls back to 24h if NexoraPro hasn't loaded yet.
+  function getCycleMs() {
+    try {
+      if (window.NexoraPro && typeof window.NexoraPro.getLimits === 'function') {
+        var ms = window.NexoraPro.getLimits().linkFinderCooldownMs;
+        if (Number.isFinite(ms) && ms > 0) return ms;
+      }
+    } catch (_) {}
+    return 24 * 60 * 60 * 1000;
   }
   function getUsage() {
     try {
       const raw = JSON.parse(safeLocal.getItem(STORAGE_KEY) || '{}');
-      if (raw.date !== getTodayKey()) return { date: getTodayKey(), count: 0 };
-      return raw;
-    } catch { return { date: getTodayKey(), count: 0 }; }
+      const cycleStart = Number(raw.cycleStart) || 0;
+      if (!cycleStart || Date.now() - cycleStart >= getCycleMs()) {
+        return { cycleStart: Date.now(), count: 0 };
+      }
+      return { cycleStart, count: Number(raw.count) || 0 };
+    } catch { return { cycleStart: Date.now(), count: 0 }; }
   }
   function saveUsage(usage) {
     try { safeLocal.setItem(STORAGE_KEY, JSON.stringify(usage)); } catch {}
@@ -885,15 +1014,23 @@ var _CONFIG = {
     if (name === 'welcome') updateWelcomeUsage();
   }
 
+  // "today"/"tomorrow" only makes sense for the free 24h cycle — Pro's
+  // shorter cycle resets multiple times a day, so say "this cycle" instead.
+  function usageLabel(remaining, limit) {
+    const period = getCycleMs() >= 24 * 60 * 60 * 1000 ? 'today' : 'this cycle';
+    return remaining > 0
+      ? `${remaining} of ${limit} searches left ${period}`
+      : `No searches left. Check back soon!`;
+  }
+
   function updateWelcomeUsage() {
-    const remaining = Math.max(0, DAILY_LIMIT - getUsage().count);
-    welcomeUsage.textContent = remaining > 0
-      ? `${remaining} of ${DAILY_LIMIT} searches left today`
-      : `No searches left. Come back tomorrow!`;
+    const limit = getDailyLimit();
+    const remaining = Math.max(0, limit - getUsage().count);
+    welcomeUsage.textContent = usageLabel(remaining, limit);
   }
 
   function checkLimit() {
-    if (getUsage().count >= DAILY_LIMIT) { showLimitScreen(); return true; }
+    if (getUsage().count >= getDailyLimit()) { showLimitScreen(); return true; }
     return false;
   }
 
@@ -1054,10 +1191,9 @@ var _CONFIG = {
   function showResult(link, usedCount, error) {
     show('results');
 
-    const remaining = Math.max(0, DAILY_LIMIT - usedCount);
-    resultUsage.textContent = remaining > 0
-      ? `${remaining} of ${DAILY_LIMIT} searches left today`
-      : 'No searches left. Come back tomorrow!';
+    const limit = getDailyLimit();
+    const remaining = Math.max(0, limit - usedCount);
+    resultUsage.textContent = usageLabel(remaining, limit);
 
     nextBtn.style.display = remaining > 0 ? '' : 'none';
 
@@ -1113,13 +1249,49 @@ var _CONFIG = {
 
   function showLimitScreen() {
     show('limit');
-    const now = new Date();
-    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const msLeft = tomorrow - now;
-    limitReset.textContent = `Resets in ${Math.floor(msLeft / 3600000)}h ${Math.floor((msLeft % 3600000) / 60000)}m`;
+    const limitCountEl = document.getElementById('lf-limit-count');
+    if (limitCountEl) limitCountEl.textContent = getDailyLimit() + ' searches';
+    const cycleMs = getCycleMs();
+    const msLeft = Math.max(0, (getUsage().cycleStart + cycleMs) - Date.now());
+    const hoursLeft = Math.floor(msLeft / 3600000);
+    const minsLeft = Math.floor((msLeft % 3600000) / 60000);
+    limitReset.textContent = hoursLeft > 0
+      ? `Resets in ${hoursLeft}h ${minsLeft}m`
+      : `Resets in ${minsLeft}m`;
+    // Pro's shorter cycle isn't "tomorrow" or "the day" — say so accurately.
+    const isFullDay = cycleMs >= 24 * 60 * 60 * 1000;
+    const titleEl = document.getElementById('lf-limit-title');
+    const descEl = document.getElementById('lf-limit-desc');
+    if (titleEl) titleEl.textContent = isFullDay ? 'Come back tomorrow!' : 'Come back later!';
+    if (descEl) descEl.textContent = isFullDay ? 'New searches unlock when the day resets.' : 'New searches unlock when your cycle resets.';
   }
 
   if (!checkLimit()) show('welcome');
+
+  // NexoraAuth resolves the signed-in session asynchronously (it verifies
+  // the saved token with a network call), so getDailyLimit() reads the
+  // free-tier default (5) for a moment on every load even for a Pro user.
+  // The checkLimit() call above can therefore show the "come back
+  // tomorrow" limit screen for a Pro user who had already used their free
+  // quota earlier that day. Re-run the limit check once the real tier is
+  // known so it self-corrects instead of leaving them stuck on that screen.
+  function recheckLimitAfterAuth() {
+    const visible = Object.keys(screens).find((k) => !screens[k].classList.contains('hidden'));
+    if (visible === 'limit') {
+      if (!checkLimit()) show('welcome');
+    } else if (visible === 'welcome') {
+      updateWelcomeUsage();
+    } else if (visible === 'results') {
+      const limit = getDailyLimit();
+      const remaining = Math.max(0, limit - getUsage().count);
+      resultUsage.textContent = usageLabel(remaining, limit);
+      nextBtn.style.display = remaining > 0 ? '' : 'none';
+    }
+  }
+  document.addEventListener('nexora:pro-changed', recheckLimitAfterAuth);
+  if (window.NexoraAuth && typeof window.NexoraAuth.onAuthChange === 'function') {
+    window.NexoraAuth.onAuthChange(recheckLimitAfterAuth);
+  }
 
   // Soft accept signal when the user actually opens the link (in case they
   // skip pressing the explicit "It Works" button).
@@ -1128,6 +1300,141 @@ var _CONFIG = {
   });
 
   window.NexoraLinkFinder = { version: '4.0.0' };
+})();
+</script>
+
+<script>
+/* Account footer: sign-in bar + minimal auth modal, so Pro members can sign
+ * in on this standalone page and get the higher search cap applied. */
+(function () {
+  'use strict';
+
+  const bar = document.getElementById('lf-account-bar');
+  const loggedOutEl = document.getElementById('lf-account-loggedout');
+  const loggedInEl  = document.getElementById('lf-account-loggedin');
+  const usernameEl  = document.getElementById('lf-account-username');
+  const tierEl      = document.getElementById('lf-account-tier');
+  const signinBtn   = document.getElementById('lf-account-signin');
+  const signoutBtn  = document.getElementById('lf-account-signout');
+
+  const modal   = document.getElementById('lfAuthModal');
+  const form    = document.getElementById('lfAuthForm');
+  const errEl   = document.getElementById('lfAuthError');
+  const title   = document.getElementById('lfAuthTitle');
+  const subtitle = document.getElementById('lfAuthSubtitle');
+  const submitBtn = document.getElementById('lfAuthSubmit');
+  const switchEl  = document.getElementById('lfAuthSwitch');
+  const closeBtn  = document.getElementById('lfAuthClose');
+  const usernameInput = document.getElementById('lfAuthUsername');
+  const passwordInput = document.getElementById('lfAuthPassword');
+
+  const codeForm   = document.getElementById('lfAuthCodeForm');
+  const codeErrEl  = document.getElementById('lfAuthCodeError');
+  const codeInput  = document.getElementById('lfAuthCode');
+  const codeSubmitBtn = document.getElementById('lfAuthCodeSubmit');
+  let pending2FA = null; // { username, pendingToken }
+
+  let mode = 'login';
+
+  function openModal(m) {
+    mode = m;
+    errEl.textContent = ''; errEl.classList.remove('show');
+    form.reset();
+    form.classList.remove('hidden');
+    codeForm.classList.add('hidden');
+    pending2FA = null;
+    if (mode === 'login') {
+      title.textContent = 'Sign In';
+      subtitle.textContent = 'Sign in to apply your Nexora Pro benefits here.';
+      submitBtn.textContent = 'Sign In';
+      switchEl.innerHTML = 'Don\u2019t have an account? <a id="lfAuthSwitch2">Create one</a>';
+    } else {
+      title.textContent = 'Create Account';
+      subtitle.textContent = 'Create a free Nexora account, then upgrade to Pro anytime.';
+      submitBtn.textContent = 'Create Account';
+      switchEl.innerHTML = 'Already have an account? <a id="lfAuthSwitch2">Sign in</a>';
+    }
+    document.getElementById('lfAuthSwitch2').addEventListener('click', () => openModal(mode === 'login' ? 'register' : 'login'));
+    modal.classList.add('open');
+  }
+  function closeModal() { modal.classList.remove('open'); }
+
+  if (signinBtn) signinBtn.addEventListener('click', () => openModal('login'));
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+  if (signoutBtn) signoutBtn.addEventListener('click', async () => {
+    try { await window.NexoraAuth.logout(); } catch (_) {}
+    refreshAccountUI();
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.textContent = ''; errEl.classList.remove('show');
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+    submitBtn.disabled = true;
+    try {
+      const result = mode === 'login'
+        ? await window.NexoraAuth.login(username, password, false)
+        : await window.NexoraAuth.register(username, password, false);
+      if (result && result.requires2FA) {
+        pending2FA = { username: result.username, pendingToken: result.pendingToken };
+        codeErrEl.textContent = ''; codeErrEl.classList.remove('show');
+        codeForm.reset();
+        form.classList.add('hidden');
+        codeForm.classList.remove('hidden');
+        subtitle.textContent = 'Two-factor authentication is enabled on this account.';
+        return;
+      }
+      if (!result || !result.success) throw new Error((result && result.error) || 'Something went wrong.');
+      closeModal();
+      refreshAccountUI();
+    } catch (err) {
+      errEl.textContent = err && err.message ? err.message : 'Sign-in failed.';
+      errEl.classList.add('show');
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  codeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    codeErrEl.textContent = ''; codeErrEl.classList.remove('show');
+    if (!pending2FA) return;
+    const code = codeInput.value.trim();
+    codeSubmitBtn.disabled = true;
+    try {
+      const result = await window.NexoraAuth.verifyTwoFactor(pending2FA.username, pending2FA.pendingToken, code, false);
+      if (!result || !result.success) throw new Error((result && result.error) || 'Invalid or expired code.');
+      closeModal();
+      refreshAccountUI();
+    } catch (err) {
+      codeErrEl.textContent = err && err.message ? err.message : 'Verification failed.';
+      codeErrEl.classList.add('show');
+    } finally {
+      codeSubmitBtn.disabled = false;
+    }
+  });
+
+  function refreshAccountUI() {
+    const loggedIn = !!(window.NexoraAuth && window.NexoraAuth.isLoggedIn && window.NexoraAuth.isLoggedIn());
+    if (loggedOutEl) loggedOutEl.classList.toggle('hidden', loggedIn);
+    if (loggedInEl) loggedInEl.classList.toggle('hidden', !loggedIn);
+    if (loggedIn) {
+      const session = window.NexoraAuth.getSession();
+      if (usernameEl) usernameEl.textContent = session ? session.username : '';
+      const pro = !!(window.NexoraPro && window.NexoraPro.isActive && window.NexoraPro.isActive());
+      if (tierEl) tierEl.textContent = pro ? 'PRO' : 'FREE';
+    }
+  }
+
+  document.addEventListener('nexora:pro-changed', refreshAccountUI);
+  if (window.NexoraAuth && typeof window.NexoraAuth.onAuthChange === 'function') {
+    window.NexoraAuth.onAuthChange(refreshAccountUI);
+  } else {
+    setTimeout(refreshAccountUI, 300);
+  }
 })();
 </script>
 

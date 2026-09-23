@@ -1430,3 +1430,395 @@
     init();
   }
 })();
+
+/* ─────────────────────────────────────────────────────────────
+ * Nexora Pro settings — status badge + upgrade CTA + Custom
+ * Disguise (Pro-gated tab title + favicon override).
+ *
+ * SECURITY: NexoraPro.isActive() reads `isPro` off the auth session,
+ * which comes from the server. The custom-disguise feature is
+ * client-only cosmetic (localStorage only), so gating it on this
+ * flag is sufficient. All file-input handling below strictly
+ * validates the MIME type, byte size, and decoded image dimensions
+ * before persisting, so a hostile user cannot store an arbitrary
+ * blob under the favicon key.
+ * ───────────────────────────────────────────────────────────── */
+(function () {
+  'use strict';
+
+  const CUSTOM_ENABLED_KEY  = 'settings.customDisguiseEnabled';
+  const CUSTOM_TITLE_KEY    = 'settings.customDisguiseTitle';
+  const CUSTOM_FAVICON_KEY  = 'settings.customDisguiseFavicon';
+  // These are the boot-time apply keys already read by nexora-boot.js.
+  // Writing to these makes the custom disguise take effect immediately
+  // through the same code path the preset disguises use.
+  const BOOT_TITLE_KEY      = 'settings.customTitle';
+  const BOOT_FAVICON_KEY    = 'settings.faviconData';
+  const COOKIE_FAV          = 'nexora_favicon';
+
+  const MAX_TITLE_LEN       = 60;
+  const MAX_FAVICON_BYTES   = 256 * 1024;   // 256 KB — plenty for a favicon
+  const MAX_FAVICON_DIM     = 512;          // 512 x 512 max
+  const ALLOWED_FAVICON_MIME = new Set([
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/x-icon',
+    'image/vnd.microsoft.icon',
+    'image/gif',
+  ]);
+
+  function $(id, root) { return (root || document).getElementById(id); }
+  function isProNow() {
+    try { return !!(window.NexoraPro && window.NexoraPro.isActive && window.NexoraPro.isActive()); }
+    catch (_) { return false; }
+  }
+
+  // Strip any control chars a hostile paste could sneak into the tab title
+  // (\u0000-\u001F, \u007F). Length is enforced separately.
+  function sanitizeTitle(raw) {
+    return String(raw || '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .trim()
+      .slice(0, MAX_TITLE_LEN);
+  }
+
+  /* Read the file input, run every validation gate, and resolve with a
+     safe data URL. Rejects with an Error whose message can be shown to
+     the user directly. */
+  function readFaviconFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) return reject(new Error('No file selected.'));
+      if (typeof file.size !== 'number' || file.size <= 0) return reject(new Error('File is empty.'));
+      if (file.size > MAX_FAVICON_BYTES) {
+        return reject(new Error('File is too large (' + Math.round(file.size / 1024) + ' KB). Max is 256 KB.'));
+      }
+      // Browsers report the MIME they sniffed; we still re-validate after
+      // decode below in case someone lies about the extension.
+      var declared = String(file.type || '').toLowerCase();
+      if (declared && !ALLOWED_FAVICON_MIME.has(declared)) {
+        return reject(new Error('Unsupported file type. Use PNG, JPG, WebP, ICO, or GIF.'));
+      }
+
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Could not read the file.')); };
+      reader.onload = function () {
+        var dataUrl = String(reader.result || '');
+        if (!dataUrl.startsWith('data:')) return reject(new Error('Unexpected file encoding.'));
+
+        // Re-check the MIME from the actual data URL header (not just the
+        // OS-declared type) so file extension games can't slip through.
+        var mimeMatch = dataUrl.match(/^data:([^;,]+)[;,]/);
+        var actualMime = (mimeMatch && mimeMatch[1] || '').toLowerCase();
+        if (!ALLOWED_FAVICON_MIME.has(actualMime)) {
+          return reject(new Error('File contents don\u2019t match a supported image type.'));
+        }
+
+        // The decoded byte length after base64-decoding must still fit our
+        // cap. FileReader.readAsDataURL adds ~33% overhead so we already
+        // rejected oversize inputs above, but this is a belt-and-braces
+        // check in case the browser fudges size (or the input was a data:
+        // URL passed via drag-drop in some future).
+        var b64 = dataUrl.split(',')[1] || '';
+        var approxBytes = Math.floor(b64.length * 0.75);
+        if (approxBytes > MAX_FAVICON_BYTES) {
+          return reject(new Error('Decoded image is too large.'));
+        }
+
+        // Finally, make sure it actually decodes as an image and is within
+        // the dimension cap. This rejects mislabeled files and prevents
+        // storing giant images the browser will choke on.
+        var img = new Image();
+        img.onload = function () {
+          if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+            return reject(new Error('Image failed to decode.'));
+          }
+          if (img.naturalWidth > MAX_FAVICON_DIM || img.naturalHeight > MAX_FAVICON_DIM) {
+            return reject(new Error('Image is too large (' + img.naturalWidth + '\u00d7' + img.naturalHeight + '). Max is 512\u00d7512.'));
+          }
+          resolve(dataUrl);
+        };
+        img.onerror = function () { reject(new Error('File is not a valid image.')); };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function clearBootFaviconCookie() {
+    try {
+      document.cookie = COOKIE_FAV + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax' +
+        (location.protocol === 'https:' ? '; Secure' : '');
+    } catch (_) {}
+  }
+
+  /* Push the custom title + favicon through to the boot-time keys so
+     they take effect immediately (same code path as preset disguises).
+     When we disable the feature we remove the boot keys so the preset
+     falls back into place naturally on the next page load. */
+  function applyCustomDisguise(enabled) {
+    try {
+      if (enabled) {
+        var title = String(localStorage.getItem(CUSTOM_TITLE_KEY) || '');
+        var fav   = String(localStorage.getItem(CUSTOM_FAVICON_KEY) || '');
+        if (title) {
+          localStorage.setItem(BOOT_TITLE_KEY, title);
+          document.title = title;
+        } else {
+          localStorage.removeItem(BOOT_TITLE_KEY);
+        }
+        if (fav) {
+          localStorage.setItem(BOOT_FAVICON_KEY, fav);
+          // The boot code prefers the nexora_favicon cookie over the
+          // localStorage value, so wipe the cookie to make sure our data
+          // URL wins. (Cookies can't fit a 256KB data URL anyway.)
+          clearBootFaviconCookie();
+          try {
+            if (window.NexoraSettings && typeof window.NexoraSettings.setFavicon === 'function') {
+              window.NexoraSettings.setFavicon(fav).catch(function(){});
+            }
+          } catch (_) {}
+        } else {
+          localStorage.removeItem(BOOT_FAVICON_KEY);
+        }
+      } else {
+        localStorage.removeItem(BOOT_TITLE_KEY);
+        // Do NOT touch BOOT_FAVICON_KEY when disabling: preset disguise
+        // may have written to it, and clobbering it here would wipe out
+        // the user's active preset. Instead, if the current boot favicon
+        // equals our custom one, drop it.
+        try {
+          var savedCustom = localStorage.getItem(CUSTOM_FAVICON_KEY) || '';
+          var bootVal = localStorage.getItem(BOOT_FAVICON_KEY) || '';
+          if (savedCustom && bootVal === savedCustom) {
+            localStorage.removeItem(BOOT_FAVICON_KEY);
+          }
+        } catch (_) {}
+        // Restore preset title if any
+        try {
+          if (window.NexoraBoot && typeof window.NexoraBoot.applySavedTitle === 'function') {
+            window.NexoraBoot.applySavedTitle();
+          }
+          if (window.NexoraBoot && typeof window.NexoraBoot.applySavedFavicon === 'function') {
+            window.NexoraBoot.applySavedFavicon();
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  function updateProUI() {
+    var badge = $('proStatusBadge');
+    var upBtn = $('proUpgradeBtn');
+    var manageBtn = $('proManageBtn');
+    var active = $('proActiveBox');
+    var loggedOut = $('proLoggedOutNote');
+    var pro = isProNow();
+    var loggedIn = !!(window.NexoraAuth && window.NexoraAuth.isLoggedIn && window.NexoraAuth.isLoggedIn());
+
+    if (badge) {
+      badge.textContent = pro ? 'PRO' : 'FREE TIER';
+      badge.style.background = pro
+        ? 'var(--accent-gradient, linear-gradient(90deg,#ff4d00,#ff6a00))'
+        : 'var(--settings-panel-2)';
+      badge.style.color = pro ? '#fff' : 'var(--settings-muted, #999)';
+    }
+    if (upBtn) upBtn.style.display = pro ? 'none' : '';
+    if (manageBtn) manageBtn.style.display = pro ? '' : 'none';
+    if (active) active.style.display = pro ? 'block' : 'none';
+    if (loggedOut) loggedOut.style.display = (!pro && !loggedIn) ? 'block' : 'none';
+
+    updateCustomDisguiseGate();
+  }
+
+  function updateCustomDisguiseGate() {
+    var gate = $('customDisguiseGate');
+    var body = $('customDisguiseBody');
+    if (!gate || !body) return;
+    var pro = isProNow();
+    gate.style.display = pro ? 'none' : 'block';
+    body.style.display = pro ? 'block' : 'none';
+    if (!pro) {
+      // If Pro turned off (e.g. user logged out mid-session), tear down
+      // any active custom disguise so we don't keep applying paid-tier
+      // effects to a non-Pro session.
+      var wasEnabled = localStorage.getItem(CUSTOM_ENABLED_KEY) === 'true';
+      if (wasEnabled) {
+        localStorage.setItem(CUSTOM_ENABLED_KEY, 'false');
+        applyCustomDisguise(false);
+      }
+    }
+  }
+
+  function updateCustomPreview() {
+    var titleEl = $('customDisguisePreviewTitle');
+    var imgEl   = $('customDisguisePreviewImg');
+    var title   = String(localStorage.getItem(CUSTOM_TITLE_KEY) || '');
+    var fav     = String(localStorage.getItem(CUSTOM_FAVICON_KEY) || '');
+    if (titleEl) titleEl.textContent = title || 'Not set';
+    if (imgEl) {
+      if (fav) { imgEl.src = fav; imgEl.style.display = 'block'; }
+      else     { imgEl.removeAttribute('src'); imgEl.style.display = 'none'; }
+    }
+  }
+
+  function showFaviconError(msg) {
+    var el = $('customFaviconError');
+    if (!el) return;
+    if (msg) { el.textContent = msg; el.style.display = 'block'; }
+    else     { el.textContent = ''; el.style.display = 'none'; }
+  }
+
+  function wireCustomDisguise() {
+    var titleInput   = $('customTitleInput');
+    var favInput     = $('customFaviconInput');
+    var clearFavBtn  = $('clearCustomFavicon');
+    var toggleEl     = $('customDisguiseToggle');
+    var toggleInput  = $('customDisguiseToggleInput');
+    if (!titleInput || !favInput || !toggleEl || !toggleInput) return;
+
+    // Restore state
+    try {
+      titleInput.value = String(localStorage.getItem(CUSTOM_TITLE_KEY) || '');
+      var enabled = localStorage.getItem(CUSTOM_ENABLED_KEY) === 'true';
+      toggleInput.checked = enabled;
+      toggleEl.classList.toggle('active', enabled);
+      toggleEl.setAttribute('aria-checked', enabled ? 'true' : 'false');
+    } catch (_) {}
+    updateCustomPreview();
+
+    titleInput.addEventListener('input', function () {
+      if (!isProNow()) { titleInput.value = ''; return; }
+      var clean = sanitizeTitle(titleInput.value);
+      if (clean !== titleInput.value) titleInput.value = clean;
+      try { localStorage.setItem(CUSTOM_TITLE_KEY, clean); } catch (_) {}
+      updateCustomPreview();
+      if (localStorage.getItem(CUSTOM_ENABLED_KEY) === 'true') applyCustomDisguise(true);
+    });
+
+    favInput.addEventListener('change', function () {
+      showFaviconError('');
+      var file = favInput.files && favInput.files[0];
+      if (!file) return;
+      if (!isProNow()) {
+        favInput.value = '';
+        showFaviconError('Custom favicon is a Pro feature.');
+        return;
+      }
+      readFaviconFile(file).then(function (dataUrl) {
+        try { localStorage.setItem(CUSTOM_FAVICON_KEY, dataUrl); } catch (e) {
+          // localStorage quota errors are the main failure mode here.
+          showFaviconError('Could not save favicon (storage full).');
+          return;
+        }
+        updateCustomPreview();
+        if (localStorage.getItem(CUSTOM_ENABLED_KEY) === 'true') applyCustomDisguise(true);
+      }).catch(function (err) {
+        favInput.value = '';
+        showFaviconError(err && err.message ? err.message : 'Invalid image.');
+      });
+    });
+
+    if (clearFavBtn) {
+      clearFavBtn.addEventListener('click', function () {
+        try { localStorage.removeItem(CUSTOM_FAVICON_KEY); } catch (_) {}
+        favInput.value = '';
+        showFaviconError('');
+        updateCustomPreview();
+        if (localStorage.getItem(CUSTOM_ENABLED_KEY) === 'true') applyCustomDisguise(true);
+      });
+    }
+
+    function setToggleState(next) {
+      toggleInput.checked = !!next;
+      toggleEl.classList.toggle('active', !!next);
+      toggleEl.setAttribute('aria-checked', next ? 'true' : 'false');
+      try { localStorage.setItem(CUSTOM_ENABLED_KEY, next ? 'true' : 'false'); } catch (_) {}
+      applyCustomDisguise(!!next);
+    }
+
+    toggleEl.addEventListener('click', function (e) {
+      if (e.target === toggleInput) return;
+      if (!isProNow()) {
+        if (window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function') {
+          window.NexoraPro.showUpgradeModal({ reason: 'Custom Disguise is a Pro feature.' });
+        }
+        return;
+      }
+      setToggleState(!toggleInput.checked);
+    });
+    toggleEl.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!isProNow()) {
+        if (window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function') {
+          window.NexoraPro.showUpgradeModal({ reason: 'Custom Disguise is a Pro feature.' });
+        }
+        return;
+      }
+      setToggleState(!toggleInput.checked);
+    });
+    toggleInput.addEventListener('change', function () {
+      if (!isProNow()) { toggleInput.checked = false; return; }
+      setToggleState(toggleInput.checked);
+    });
+
+    var upgradeBtn = $('customDisguiseUpgradeBtn');
+    if (upgradeBtn) {
+      upgradeBtn.addEventListener('click', function () {
+        if (window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function') {
+          window.NexoraPro.showUpgradeModal({ reason: 'Custom Disguise is a Pro feature.' });
+        }
+      });
+    }
+  }
+
+  function wireProTab() {
+    var upBtn = $('proUpgradeBtn');
+    if (upBtn) {
+      upBtn.addEventListener('click', function () {
+        if (upBtn.disabled) return;
+        if (window.NexoraPro && typeof window.NexoraPro.showCheckoutModal === 'function') {
+          window.NexoraPro.showCheckoutModal();
+        } else if (window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function') {
+          window.NexoraPro.showUpgradeModal();
+        }
+      });
+    }
+    var manageBtn = $('proManageBtn');
+    if (manageBtn) {
+      manageBtn.addEventListener('click', function () {
+        if (window.NexoraPro && typeof window.NexoraPro.openBillingPortal === 'function') {
+          window.NexoraPro.openBillingPortal();
+        }
+      });
+    }
+  }
+
+  function init() {
+    // The #pro tab panel was removed from settings.html, but this IIFE
+    // still owns Custom Disguise (which lives in the Cloaking panel) — so
+    // gate on that element instead. Gating on the long-gone #pro made this
+    // early-return unconditionally true, silently skipping
+    // wireCustomDisguise() and breaking the toggle for everyone.
+    if (!document.getElementById('customDisguiseGate')) return; // Not on settings page
+    wireProTab();
+    wireCustomDisguise();
+    updateProUI();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  // React to login/logout/upgrade events. Pro flag lives on the auth
+  // session, so any auth change may flip the tier.
+  document.addEventListener('nexora:pro-changed', updateProUI);
+  try {
+    if (window.NexoraAuth && typeof window.NexoraAuth.onAuthChange === 'function') {
+      window.NexoraAuth.onAuthChange(function () { updateProUI(); });
+    }
+  } catch (_) {}
+})();

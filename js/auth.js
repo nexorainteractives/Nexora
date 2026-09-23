@@ -100,7 +100,9 @@
               isAdmin: result.isAdmin || false,
               email: result.email || null,
               emailVerified: !!result.emailVerified,
-              twoFAEnabled: !!result.twoFAEnabled
+              twoFAEnabled: !!result.twoFAEnabled,
+              isPro: result.isPro === true,
+              proExpiresAt: Number(result.proExpiresAt) || 0
             };
             console.log('[NexoraAuth] Migrated to token-only session for:', result.username);
             startAutoSync();
@@ -142,7 +144,9 @@
           isAdmin: result.isAdmin || false,
           email: result.email || null,
           emailVerified: !!result.emailVerified,
-          twoFAEnabled: !!result.twoFAEnabled
+          twoFAEnabled: !!result.twoFAEnabled,
+          isPro: result.isPro === true,
+          proExpiresAt: Number(result.proExpiresAt) || 0
         };
         console.log('[NexoraAuth] Session refreshed for:', username);
         startAutoSync();
@@ -170,6 +174,22 @@
   }
 
   /**
+   * Publicly re-run autoRefresh for the current session. /auth/refresh
+   * rotates the session token unconditionally server-side, so this must be
+   * the only code path callers use to hit that endpoint — it always
+   * persists the new token via autoRefresh's own saveCredentials call and
+   * notifies listeners, unlike a hand-rolled fetch that only reacts to part
+   * of the response (a mismatch there is what caused stale tokens to 401
+   * with "Invalid session" on the next request).
+   */
+  async function refreshSession() {
+    if (!currentSession) return false;
+    await autoRefresh(currentSession.username, currentSession.token);
+    notifyListeners();
+    return currentSession !== null;
+  }
+
+  /**
    * Handle storage changes from other tabs.
    *
    * IMPORTANT: When another tab rotates the session token via /auth/refresh,
@@ -187,11 +207,15 @@
       } else {
         // First time we're seeing this user in this tab — adopt minimal session
         // and verify lazily via the existing auto-sync interval (no refresh).
+        // isPro is left false here on purpose: cross-tab adoption should never
+        // grant Pro until the next refresh call confirms it with the server.
         currentSession = {
           username: creds.username,
           displayName: creds.username,
           token: creds.token,
-          isAdmin: false
+          isAdmin: false,
+          isPro: false,
+          proExpiresAt: 0
         };
         notifyListeners();
         startAutoSync();
@@ -264,7 +288,9 @@
         isAdmin: result.isAdmin || false,
         email: null,
         emailVerified: false,
-        twoFAEnabled: false
+        twoFAEnabled: false,
+        isPro: result.isPro === true,
+        proExpiresAt: Number(result.proExpiresAt) || 0
       };
       notifyListeners();
       
@@ -323,7 +349,9 @@
         isAdmin: result.isAdmin || false,
         email: result.email || null,
         emailVerified: !!result.emailVerified,
-        twoFAEnabled: !!result.twoFAEnabled
+        twoFAEnabled: !!result.twoFAEnabled,
+        isPro: result.isPro === true,
+        proExpiresAt: Number(result.proExpiresAt) || 0
       };
       notifyListeners();
       
@@ -377,7 +405,9 @@
         isAdmin: result.isAdmin || false,
         email: result.email || null,
         emailVerified: !!result.emailVerified,
-        twoFAEnabled: !!result.twoFAEnabled
+        twoFAEnabled: !!result.twoFAEnabled,
+        isPro: result.isPro === true,
+        proExpiresAt: Number(result.proExpiresAt) || 0
       };
       notifyListeners();
 
@@ -566,7 +596,12 @@
         username: result.username,
         displayName: result.displayName,
         token: result.token,
-        isAdmin: currentSession.isAdmin
+        isAdmin: currentSession.isAdmin,
+        email: currentSession.email || null,
+        emailVerified: !!currentSession.emailVerified,
+        twoFAEnabled: !!currentSession.twoFAEnabled,
+        isPro: currentSession.isPro === true,
+        proExpiresAt: Number(currentSession.proExpiresAt) || 0
       };
       notifyListeners();
     }
@@ -803,6 +838,7 @@
     isLoggedIn,
     isAdmin,
     onAuthChange,
+    refreshSession,
     saveCloudData,
     loadCloudData,
     sync,

@@ -249,12 +249,33 @@ Teaching approach:
 - Don't assign homework, quizzes, or practice problems unless explicitly asked.`
       }
     };
-    // Client-side rate limiting
-    const RATE_LIMIT = {
-      cooldownMs: 5000,    // time between sends
-      perHour: 10,         // max requests per hour
-      perDay: 30           // max requests per day
+    // Client-side rate limits reflect the user's tier. Values are pulled from
+    // NexoraPro on every check so tier changes (login/logout/upgrade) take
+    // effect immediately. Backend Lambda is the authoritative enforcer;
+    // these client checks are just UX (show quota, block obvious spam).
+    const FREE_LIMITS = {
+      cooldownMs: 5000,
+      perHour: 10,
+      perDay: 30,
     };
+    function getRateLimit(){
+      try{
+        var pro = window.NexoraPro;
+        if(pro && typeof pro.getLimits === 'function'){
+          var L = pro.getLimits();
+          return {
+            cooldownMs: Number.isFinite(L.chatbotCooldownMs) ? L.chatbotCooldownMs : FREE_LIMITS.cooldownMs,
+            perHour:    Number.isFinite(L.chatbotPerHour)   ? L.chatbotPerHour   : FREE_LIMITS.perHour,
+            perDay:     Number.isFinite(L.chatbotPerDay)    ? L.chatbotPerDay    : FREE_LIMITS.perDay,
+          };
+        }
+      } catch(_){}
+      return FREE_LIMITS;
+    }
+    function isProNow(){
+      try { return !!(window.NexoraPro && window.NexoraPro.isActive && window.NexoraPro.isActive()); }
+      catch(_) { return false; }
+    }
 
     function now(){ return Date.now(); }
 
@@ -290,9 +311,10 @@ Teaching approach:
 
     function canSendNow(){
       if(isLocalhost()) return { ok: true, state: {}, reason: { cooldownOk: true, hourOk: true, dayOk: true } };
+      const RATE_LIMIT = getRateLimit();
       const state = resetIfWindowElapsed(loadLimitState());
       const t = now();
-      const cooldownOk = (t - (state.lastSendAt || 0)) >= RATE_LIMIT.cooldownMs;
+      const cooldownOk = RATE_LIMIT.cooldownMs <= 0 || (t - (state.lastSendAt || 0)) >= RATE_LIMIT.cooldownMs;
       const hourOk   = state.hourCount   < RATE_LIMIT.perHour;
       const dayOk    = state.dayCount    < RATE_LIMIT.perDay;
       return { ok: cooldownOk && hourOk && dayOk, state, reason: { cooldownOk, hourOk, dayOk } };
@@ -308,12 +330,12 @@ Teaching approach:
     }
 
     function remainingLimits(){
+      const RATE_LIMIT = getRateLimit();
       const state = resetIfWindowElapsed(loadLimitState());
-      return {
-        hourRemaining:   Math.max(0, RATE_LIMIT.perHour   - (state.hourCount   || 0)),
-        dayRemaining:    Math.max(0, RATE_LIMIT.perDay    - (state.dayCount    || 0)),
-        cooldownMsLeft:  Math.max(0, RATE_LIMIT.cooldownMs - (now() - (state.lastSendAt || 0)))
-      };
+      const hourRem = Number.isFinite(RATE_LIMIT.perHour) ? Math.max(0, RATE_LIMIT.perHour - (state.hourCount || 0)) : Infinity;
+      const dayRem  = Number.isFinite(RATE_LIMIT.perDay)  ? Math.max(0, RATE_LIMIT.perDay  - (state.dayCount  || 0)) : Infinity;
+      const cdLeft  = RATE_LIMIT.cooldownMs > 0 ? Math.max(0, RATE_LIMIT.cooldownMs - (now() - (state.lastSendAt || 0))) : 0;
+      return { hourRemaining: hourRem, dayRemaining: dayRem, cooldownMsLeft: cdLeft };
     }
 
 
@@ -1043,8 +1065,19 @@ Teaching approach:
       if(!el) return;
       const lim = remainingLimits();
       const d = lim.dayRemaining;
-      el.textContent = `${d} message${d !== 1 ? 's' : ''} left today`;
-      el.className = 'quota-info' + (d <= 5 ? ' quota-warn' : '') + (d === 0 ? ' quota-empty' : '');
+      const pro = isProNow();
+      if(pro){
+        // Server enforces 250/day; show it if finite, else "PRO" indicator.
+        if(Number.isFinite(d)){
+          el.textContent = `PRO · ${d} message${d !== 1 ? 's' : ''} left today · no cooldown`;
+        } else {
+          el.textContent = 'PRO · unlimited';
+        }
+        el.className = 'quota-info';
+      } else {
+        el.textContent = `${d} message${d !== 1 ? 's' : ''} left today`;
+        el.className = 'quota-info' + (d <= 5 ? ' quota-warn' : '') + (d === 0 ? ' quota-empty' : '');
+      }
     }
 
     async function fetchAndAddBotMessage(root, sendEl, oldLabel, skipRecord = false){
@@ -1059,9 +1092,15 @@ Teaching approach:
         const messages = buildOptimizedMessages(systemPrompt, limitedHistory, currentMode);
         let res;
         try {
+          // Send auth headers so the Lambda can look up the user's tier on
+          // NexoraUsers and apply Pro limits (250/day + no cooldown). The
+          // client can lie about being Pro via localStorage, so the server
+          // is the authoritative check; these headers give it what it needs.
+          const proHeaders = (window.NexoraPro && typeof window.NexoraPro.authHeaders === 'function')
+            ? window.NexoraPro.authHeaders() : {};
           res = await fetch(LAMBDA_ENDPOINT, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: Object.assign({ "Content-Type": "application/json" }, proHeaders),
             body: JSON.stringify({ messages }),
             mode: 'cors'
           });
@@ -1070,10 +1109,19 @@ Teaching approach:
         }
         if(!res.ok){
           let errorDetail = `HTTP ${res.status}`;
+          let parsed = null;
           try {
             const errorText = await res.text();
-            try { const d = JSON.parse(errorText); errorDetail = d.error || d.message || errorText || errorDetail; } catch { errorDetail = errorText || errorDetail; }
+            try { parsed = JSON.parse(errorText); errorDetail = parsed.error || parsed.message || errorText || errorDetail; } catch { errorDetail = errorText || errorDetail; }
           } catch {}
+          // Server rejected due to daily cap on free tier — surface the buy-pro modal.
+          if(res.status === 429 && parsed && parsed.tier === 'free' && parsed.reason === 'day'){
+            try {
+              if(window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function'){
+                window.NexoraPro.showUpgradeModal({ reason: 'Free tier is capped at 30 AI messages per day. Nexora Pro raises it to 250 with no cooldown.' });
+              }
+            } catch(_) {}
+          }
           throw new Error(errorDetail);
         }
         const data = await res.json();
@@ -1125,6 +1173,17 @@ Teaching approach:
           if(!gate.reason.dayOk)  reasons.push('daily limit — try again tomorrow');
           showSystemNote(`⚠ You've reached the ${reasons.join(' & ')}.`, root);
           updateQuotaDisplay(root);
+          // Only nudge free users toward the upgrade; Pro users at cap have
+          // already spent their higher quota, so an upgrade modal is noise.
+          if(!isProNow() && (!gate.reason.dayOk || !gate.reason.hourOk)){
+            try {
+              if(window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function'){
+                window.NexoraPro.showUpgradeModal({
+                  reason: 'Free tier is capped at 30 messages/day. Upgrade for 250/day and no cooldown.'
+                });
+              }
+            } catch(_){}
+          }
         }
         return;
       }
@@ -1226,6 +1285,15 @@ Teaching approach:
         }
       }
     };
+
+    // Refresh the quota display whenever the user's tier changes so upgrades
+    // (or logout) reflect immediately without a page reload.
+    try {
+      document.addEventListener('nexora:pro-changed', function(){
+        const root = document.querySelector('.nexora') || document;
+        try { updateQuotaDisplay(root); } catch(_) {}
+      });
+    } catch(_) {}
 
     window.NexoraChat.init(document.querySelector('.nexora') || document);
     if(document.readyState !== "complete"){

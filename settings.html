@@ -250,6 +250,74 @@
 
             <div style="height:16px;"></div>
 
+            <div class="subsection" id="customDisguiseSection" style="position:relative;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h2 class="tab-appearance-heading" style="margin:0;">Custom Disguise</h2>
+                <span class="nx-pro-tag" aria-label="Pro feature" style="display:inline-block;padding:3px 10px;border-radius:20px;background:var(--accent-gradient, linear-gradient(90deg,#ff4d00,#ff6a00));color:#fff;font-size:10px;font-weight:800;letter-spacing:1.5px;">PRO</span>
+              </div>
+              <p class="description" style="margin-top:6px;">Set your own tab title and upload a favicon image (max 256 KB, PNG/JPG/WebP/ICO/GIF).</p>
+
+              <div id="customDisguiseGate" style="display:none; padding:14px; border-radius:8px; background:var(--settings-panel-2); margin-top:12px;">
+                <p style="margin:0 0 8px; color:var(--settings-accent); font-weight:600;">Nexora Pro required</p>
+                <p class="description" style="margin:0 0 12px;">Upgrade to Pro to use a custom tab title and favicon instead of the fixed preset disguises.</p>
+                <button type="button" class="policy-btn" id="customDisguiseUpgradeBtn">Learn more</button>
+              </div>
+
+              <div id="customDisguiseBody" style="display:none; margin-top:12px;">
+                <div class="row" style="align-items:center; margin:0 0 12px; gap:16px; justify-content:space-between;">
+                  <div style="flex:1;">
+                    <div style="font-weight: 600; color: var(--settings-accent); font-size: 15px;">Use custom disguise</div>
+                    <div class="description" style="margin-top:4px;">When on, your custom title and favicon override the preset above.</div>
+                  </div>
+                  <div class="toggle" tabindex="0" role="switch" aria-checked="false" id="customDisguiseToggle" aria-label="Toggle custom disguise">
+                    <input id="customDisguiseToggleInput" type="checkbox" aria-hidden="true" />
+                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb" aria-hidden="true"></span></span>
+                  </div>
+                </div>
+
+                <div style="margin-top:12px;">
+                  <label for="customTitleInput" class="description" style="display:block;margin-bottom:8px;">Custom tab title (max 60 characters)</label>
+                  <input
+                    id="customTitleInput"
+                    type="text"
+                    placeholder="e.g. Dashboard - School Portal"
+                    maxlength="60"
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="theme-option"
+                    style="min-width:280px;width:100%;max-width:420px;"
+                  />
+                </div>
+
+                <div style="margin-top:12px;">
+                  <label for="customFaviconInput" class="description" style="display:block;margin-bottom:8px;">Custom favicon (PNG, JPG, WebP, ICO, GIF · max 256 KB · max 512×512)</label>
+                  <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                    <input
+                      id="customFaviconInput"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/x-icon,image/vnd.microsoft.icon,image/gif"
+                      class="theme-option"
+                      style="min-width:280px;"
+                    />
+                    <button type="button" class="blank-link" id="clearCustomFavicon" style="background:transparent;border:1px solid var(--settings-accent);color:var(--settings-accent);">Clear</button>
+                  </div>
+                  <p id="customFaviconError" role="alert" style="display:none; margin:8px 0 0; color:#ef4444; font-size:13px;"></p>
+                </div>
+
+                <div id="customDisguisePreview" style="margin-top:14px; display:flex;gap:12px;align-items:center;">
+                  <div id="customDisguiseBadge" aria-hidden="true" style="width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--settings-panel-2);overflow:hidden;">
+                    <img id="customDisguisePreviewImg" src="" alt="" style="display:none;width:36px;height:36px;object-fit:contain;" />
+                  </div>
+                  <div>
+                    <div id="customDisguisePreviewTitle" style="font-weight:700;font-size:15px;color:var(--settings-accent);">Not set</div>
+                    <div class="description" style="margin-top:6px;">Preview of how your custom disguise looks.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:16px;"></div>
+
             <div class="subsection">
               <h2 class="tab-appearance-heading">Panic Button</h2>
               <p class="description" style="margin-top:6px;">Set a keybind to instantly redirect to a safe URL. Useful for quickly switching tabs when someone approaches.</p>
