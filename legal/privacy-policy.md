@@ -160,7 +160,7 @@ To exercise these rights, contact us at legal@thenexoraproject.xyz.
 
 ## 10. Children's Privacy
 
-The Site is not directed at children under the age of 13, and we do not knowingly allow users under 13 to create accounts or knowingly collect personal information from children under 13. Because we do not knowingly permit underage users on the Site, this Privacy Policy does not include COPPA-specific provisions. If we become aware that a user is under 13, we will delete the associated account and information.
+The Site is not directed at children and is intended for use only by individuals who are at least 18 years old. We do not knowingly allow anyone under 18 to create an account or use the Site, and we do not knowingly collect personal information from anyone under 18. Because we do not knowingly permit underage users on the Site, this Privacy Policy does not include COPPA-specific provisions. If we become aware that a user is under 18, we will delete the associated account and information.
 
 ---
 

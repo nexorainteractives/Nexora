@@ -562,7 +562,7 @@
         <a href="/legal.html?doc=cookies" target="_blank" rel="noopener">Cookie Policy</a>,
         <a href="/legal.html?doc=disclaimer" target="_blank" rel="noopener">Disclaimer</a>, and
         <a href="/legal.html?doc=dmca-policy" target="_blank" rel="noopener">DMCA Policy</a>,
-        regardless of your cookie choice.
+        regardless of your cookie choice, and you confirm that you are at least 18 years of age.
       </p>
       <div class="setup-actions">
         <button class="setup-btn-secondary" id="cookie-back">Back</button>

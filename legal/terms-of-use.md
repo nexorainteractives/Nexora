@@ -10,7 +10,7 @@ By accessing or using the Site, you agree to be bound by these Terms. If you do 
 
 ## 2. Eligibility
 
-You must be at least 13 years old to use the Site. The Site is not directed at children under 13, and we do not knowingly allow users under 13 to create accounts, consistent with our Privacy Policy. If you are under 18, you may only use the Site with the permission of a parent or legal guardian, who agrees to be bound by these Terms on your behalf.
+You must be at least 18 years old to use the Site. The Site is not directed at children, and we do not knowingly allow anyone under 18 to create an account or use the Site, consistent with our Privacy Policy.
 
 ## 3. Accounts
 
