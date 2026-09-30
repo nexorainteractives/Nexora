@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last Updated: September 5, 2026**
+**Last Updated: September 29, 2026**
 
 Su Ventures LLC, doing business as Nexora Interactives ("Company," "we," "us," or "our") operates the website located at https://thenexoraproject.xyz/, together with any mirror, backup, or affiliated domains that we own, operate, or control and that host the same or substantially similar content (collectively, the "Site").
 
@@ -55,7 +55,7 @@ We and our service providers use cookies and similar tracking technologies for p
 - **Referrer tracking** – identifying where visitors came from
 - **Chatroom & AI metadata** – supporting moderation, safety, and functionality of chatrooms and AI features
 - **Game usage logs** – saving and improving gameplay features
-- **Advertising cookies** – via TikTok Business Suite, for marketing and ad measurement
+- **Advertising cookies** – via TikTok Business Suite and Taboola, for marketing, ad measurement, and delivering personalized or interest-based advertising and sponsored content
 - **Consent management** – our first-party Nexora CMP, which records and manages your cookie preferences; consent receipts (including IP address and user agent) are retained as proof of consent
 
 You can control cookies through your browser settings or the cookie consent tool on the Site. Disabling cookies may affect Site functionality, including staying logged in, saving game progress, or using chatrooms and AI features.
@@ -113,6 +113,7 @@ We work with third-party service providers to operate, secure, and improve the S
 - **Cookiebot** – cookie consent management
 - **AI API providers** – powering AI features on the Site
 - **TikTok Business Suite** – advertising and marketing analytics
+- **Taboola** – third-party advertising network that delivers, personalizes, and measures ads and sponsored/recommended content displayed on the Site
 - Other service providers as needed to operate and improve the Site
 
 We do not sell your personal information. We may share your information:

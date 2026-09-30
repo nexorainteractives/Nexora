@@ -1,6 +1,6 @@
 # Cookie Policy
 
-**Last Updated: September 5, 2026**
+**Last Updated: September 29, 2026**
 
 This Cookie Policy explains how Su Ventures LLC, doing business as Nexora Interactives ("Company," "we," "us," or "our"), uses cookies and similar tracking technologies on https://thenexoraproject.xyz/, together with any mirror, backup, or affiliated domains that we own, operate, or control and that host the same or substantially similar content (collectively, the "Site").
 
@@ -35,7 +35,7 @@ We use cookies to:
 | **Referrer Tracking** | Identifies the site or page that directed you to us | Referring URL | Session or short-term |
 | **Chatroom & AI Metadata** | Supports functionality, moderation, and safety of chatrooms and AI features | Session data, timestamps, message/activity counts | Varies by feature |
 | **Game Usage** | Saves and supports gameplay features | Gameplay activity, session length | Varies by feature |
-| **Advertising** | Delivers and measures advertising (TikTok Business Suite) | Ad interaction and conversion data | Up to 1 year |
+| **Advertising** | Delivers, personalizes, and measures advertising and sponsored content (TikTok Business Suite, Taboola) | Ad interaction, conversion, and interest-based advertising data | Up to 1 year |
 | **Consent Management** | Remembers your cookie preferences (Nexora CMP, our first-party consent tool) | Consent status/choices, consent receipt | Up to 1 year |
 
 Essential cookies cannot be disabled through our consent tool because the Site cannot function properly without them. All other categories can be managed through the cookie preference tool described in Section 5.
@@ -47,6 +47,7 @@ Some cookies on the Site are placed by third-party service providers, including:
 
 - **Google Analytics** – usage analytics
 - **TikTok Business Suite** – advertising and marketing measurement
+- **Taboola** – third-party advertising and content-recommendation network that may display sponsored content and interest-based ads on the Site
 - **Bitly** – link tracking, where links are shared or shortened through our Site
 - Our AI API providers, to the extent needed to support AI feature functionality
 - Other service providers as needed to operate and improve the Site
@@ -62,7 +63,7 @@ These third parties may use cookies according to their own privacy and cookie po
 
 **Analytics opt-out:** You can opt out of Google Analytics tracking using Google's Analytics Opt-out Browser Add-on.
 
-**Advertising opt-out:** You can manage interest-based advertising preferences through TikTok's ad settings or industry opt-out tools such as the Digital Advertising Alliance (DAA).
+**Advertising opt-out:** You can manage interest-based advertising preferences through TikTok's ad settings, opt out of Taboola's interest-based advertising through Taboola's Data Subject Access Request Portal (https://accessrequest.taboola.com/access) or its Cookie Policy (https://policies.taboola.com/cookie-policy/), or use industry opt-out tools such as the Digital Advertising Alliance (DAA) at https://www.aboutads.info/choices or the Network Advertising Initiative (NAI) at https://optout.networkadvertising.org/.
 
 Please note that blocking or deleting certain cookies, including essential cookies, may affect Site functionality, such as staying logged in, saving game progress, or using chatrooms and AI features.
 

@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last Updated: September 5, 2026**
+**Last Updated: September 29, 2026**
 
 These Terms of Use ("Terms") govern your access to and use of https://thenexoraproject.xyz/, together with any mirror, backup, or affiliated domains that Su Ventures LLC, doing business as Nexora Interactives ("Company," "we," "us," or "our"), owns, operates, or controls and that host the same or substantially similar content (collectively, the "Site"), including its games, chatrooms, and AI-powered features. These Terms should be read alongside our Privacy Policy, Cookie Policy, Disclaimer, and DMCA Policy, which are incorporated by reference.
 
@@ -77,7 +77,7 @@ The Site and its content, features, and functionality (excluding user-generated 
 
 ## 11. Third-Party Services & Links
 
-The Site relies on third-party service providers, including AWS, Google Analytics, TikTok Business Suite, Cookiebot, Bitly, and AI API providers, and may contain links to third-party websites. We are not responsible for the content, policies, or practices of any third party.
+The Site relies on third-party service providers, including AWS, Google Analytics, TikTok Business Suite, Taboola, Cookiebot, Bitly, and AI API providers, and may contain links to third-party websites. The Site displays advertising, including third-party ads and sponsored/recommended content delivered by Taboola. We are not responsible for the content, policies, or practices of any third party.
 
 ## 12. Termination
 
