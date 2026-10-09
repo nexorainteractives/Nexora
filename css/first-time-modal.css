@@ -690,6 +690,21 @@
   transform: none;
 }
 
+.setup-actions .setup-btn-finish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.setup-btn-finish .btn-sub {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.8;
+  letter-spacing: 0.02em;
+}
+
 /*  Completion screen  */
 
 .setup-complete {

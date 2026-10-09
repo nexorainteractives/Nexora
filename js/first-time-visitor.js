@@ -37,8 +37,7 @@
     "Khan Academy": "https://www.khanacademy.org/"
   };
 
-  /* 4 setup steps: disguise, cloaking, panic, cookies */
-  const TOTAL_STEPS = 4;
+  const TOTAL_STEPS = 5;
 
   /*  State  */
   let currentStep = 0;
@@ -344,6 +343,7 @@
       case 1: transitionCard(buildCloakingCard); break;
       case 2: transitionCard(buildPanicCard); break;
       case 3: transitionCard(buildCookieCard); break;
+      case 4: transitionCard(buildAgeCard); break;
       default: break;
     }
   }
@@ -595,11 +595,38 @@
           const accepted = selectedCookieOption === 'accept';
           if (window.NexoraCMP) window.NexoraCMP.record(accepted, { page: 'first-time-setup' });
           applyCookieConsent(accepted);
-          markAsVisited();
-          updateFill(TOTAL_STEPS); // fill to 100%
-          showCompletion();
+          goToStep(4);
         });
       }
+    }, 0);
+
+    return card;
+  }
+
+  function buildAgeCard() {
+    const card = document.createElement('div');
+    card.className = 'setup-card';
+    card.innerHTML = `
+      <h2>One last thing</h2>
+      <p class="subtitle">Confirm that you meet entry requirements and are of legal age and beyond?</p>
+      <div class="setup-actions">
+        <button class="setup-btn-secondary" id="age-back">Back</button>
+        <button class="setup-btn-primary setup-btn-finish" id="age-finish">
+          <span>Finish</span>
+          <span class="btn-sub">Confirm</span>
+        </button>
+      </div>
+    `;
+
+    setTimeout(() => {
+      const back = card.querySelector('#age-back');
+      const fin = card.querySelector('#age-finish');
+      if (back) back.addEventListener('click', () => goToStep(3));
+      if (fin) fin.addEventListener('click', () => {
+        markAsVisited();
+        updateFill(TOTAL_STEPS);
+        showCompletion();
+      });
     }, 0);
 
     return card;
