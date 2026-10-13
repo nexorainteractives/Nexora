@@ -608,7 +608,7 @@
     card.className = 'setup-card';
     card.innerHTML = `
       <h2>One last thing</h2>
-      <p class="subtitle">Confirm that you meet entry requirements and are of legal age and beyond?</p>
+      <p class="subtitle">Confirm that you meet entry requirements and is 18 or older</p>
       <div class="setup-actions">
         <button class="setup-btn-secondary" id="age-back">Back</button>
         <button class="setup-btn-primary setup-btn-finish" id="age-finish">
