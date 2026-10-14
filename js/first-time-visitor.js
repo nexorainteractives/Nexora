@@ -608,12 +608,12 @@
     card.className = 'setup-card';
     card.innerHTML = `
       <h2>One last thing</h2>
-      <p class="subtitle">Confirm that you meet the Terms of Service and is 18 or above. </p>
+      <p class="subtitle">You must be 18 or older to visit this website. (TOS)</p>
       <div class="setup-actions">
-        <button class="setup-btn-secondary" id="age-back">Back</button>
+        <button class="setup-btn-secondary" id="age-back">I am under 18</button>
         <button class="setup-btn-primary setup-btn-finish" id="age-finish">
-          <span>Finish</span>
-          <span class="btn-sub">Confirm</span>
+          <span>Confirm</span>
+          <span class="btn-sub">I am 18 or older</span>
         </button>
       </div>
     `;
