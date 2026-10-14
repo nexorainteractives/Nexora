@@ -607,13 +607,13 @@
     const card = document.createElement('div');
     card.className = 'setup-card';
     card.innerHTML = `
-      <h2>One last thing</h2>
+      <h2>Age Verification</h2>
       <p class="subtitle">You must be 18 or older to visit this website. (TOS)</p>
       <div class="setup-actions">
         <button class="setup-btn-secondary" id="age-back">I am under 18</button>
         <button class="setup-btn-primary setup-btn-finish" id="age-finish">
-          <span>Confirm</span>
-          <span class="btn-sub">I am 18 or older</span>
+          <span>I am 18 or older</span>
+          <span class="btn-sub">Confirm</span>
         </button>
       </div>
     `;
