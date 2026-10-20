@@ -552,6 +552,7 @@
       letter-spacing: 0.3px;
     }
   </style>
+  <script src="/js/taboola.js?v=1"></script>
 </head>
 <body>
 
@@ -663,6 +664,17 @@
 
   <div class="content-wrapper">
     <h2 class="section-title" id="allGamesTitle" style="margin: 32px 0 16px; padding: 0 20px;">All Games</h2>
+    <div id="taboola-below-article-feed" style="margin: 0 0 24px; padding: 0 20px;"></div>
+    <script>
+      window._taboola = window._taboola || [];
+      _taboola.push({
+        mode: 'thumbnails-base-mode',
+        container: 'taboola-below-article-feed',
+        placement: 'Below Article Feed',
+        target_type: 'mix'
+      });
+      _taboola.push({ flush: true });
+    </script>
     <!-- Game Grid -->
     <div class="grid" id="gameGrid"></div>
   </div>
