@@ -11,10 +11,8 @@ const modelId = process.env.MODEL_ID || 'global.amazon.nova-2-lite-v1:0';
 const maxHistory = 24;
 const maxMessageLength = 800;
 const maxSessionAge = 7 * 24 * 60 * 60;
-const FREE_COOLDOWN_MS = 24 * 60 * 60 * 1000;      // 24h for free tier
-const PRO_COOLDOWN_MS  = 6 * 60 * 60 * 1000;       // 6h for Pro tier
-const FREE_LINK_CAP    = 5;                        // links per cycle (free)
-const PRO_LINK_CAP     = 10;                       // links per cycle (pro)
+const COOLDOWN_MS = 24 * 60 * 60 * 1000;      // 24h cooldown after a working link / cap
+const LINK_CAP    = 5;                         // links per cycle
 const bedrock = new BedrockRuntimeClient({ region });
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region }), { marshallOptions: { removeUndefinedValues: true } });
 
@@ -27,27 +25,7 @@ function readHeader(event, name) {
   return h[name] || h[name.toLowerCase()] || h[name.toUpperCase()] || '';
 }
 
-/** Read Authorization + X-Nexora-Username headers, verify against
- *  NexoraUsers, and return true if the session is valid and Pro is
- *  active. Any lookup failure returns false (free-tier default). */
-async function isProRequest(event) {
-  try {
-    const username = String(readHeader(event, 'X-Nexora-Username') || '').trim().toLowerCase();
-    const auth = String(readHeader(event, 'Authorization') || '');
-    const m = auth.match(/^Bearer\s+(\S+)$/i);
-    const token = m ? m[1] : '';
-    if (!username || !token) return false;
-    const user = await db.send(new GetCommand({ TableName: usersTable, Key: { username } }));
-    const rec = user.Item;
-    if (!rec || rec.sessionToken !== token) return false;
-    if (rec.tokenExpiresAt && Number(rec.tokenExpiresAt) < Date.now()) return false;
-    const proExp = Number(rec.proExpiresAt || 0);
-    return rec.isPro === true && (!proExp || proExp > Date.now());
-  } catch (err) {
-    console.warn('isProRequest failed:', err?.message || err);
-    return false;
-  }
-}
+
 
 function jsonBody(event) {
   try { return JSON.parse(event.body || '{}'); } catch { return {}; }
@@ -380,16 +358,16 @@ function extractStrictness(message, hasBlockerAlready, blockerMentionedNow) {
   return 0;
 }
 
-async function handleChat(body, isPro) {
-  const cooldownMs = isPro ? PRO_COOLDOWN_MS : FREE_COOLDOWN_MS;
-  const cooldownLabel = isPro ? '6h' : '24h';
-  const linkCap = isPro ? PRO_LINK_CAP : FREE_LINK_CAP;
+async function handleChat(body) {
+  const cooldownMs = COOLDOWN_MS;
+  const cooldownLabel = '24h';
+  const linkCap = LINK_CAP;
   const message = cleanText(body.message);
   if (!message) return response(400, { error: 'Message is required.' });
   const sessionId = typeof body.sessionId === 'string' && /^[a-zA-Z0-9_-]{12,80}$/.test(body.sessionId) ? body.sessionId : crypto.randomBytes(18).toString('base64url');
   const existing = await getSession(sessionId);
   const now = Date.now();
-  if (existing?.cooldownUntil > now) return response(200, { sessionId, context: existing.context || {}, cooldownUntil: existing.cooldownUntil, cooldownReason: existing.cooldownReason || 'cap', linksUsed: Number(existing.linksUsed || 0), linkCap, tier: isPro ? 'pro' : 'free', reply: `chill, ur on cooldown for ${Math.ceil((existing.cooldownUntil - now) / 60000)} more min.` });
+  if (existing?.cooldownUntil > now) return response(200, { sessionId, context: existing.context || {}, cooldownUntil: existing.cooldownUntil, cooldownReason: existing.cooldownReason || 'cap', linksUsed: Number(existing.linksUsed || 0), linkCap, reply: `chill, ur on cooldown for ${Math.ceil((existing.cooldownUntil - now) / 60000)} more min.` });
   // Cooldown expired: reset link counter for the new cycle.
   const priorLinksUsed = ((existing?.cooldownUntil || 0) > 0 && (existing?.cooldownUntil || 0) <= now) ? 0 : Number(existing?.linksUsed || 0);
   if ((existing?.messageCount || 0) >= 40) {
@@ -404,7 +382,7 @@ async function handleChat(body, isPro) {
     const cooldownReason = body.event === 'link_worked' ? 'worked' : null;
     const reply = body.event === 'link_worked' ? `sick, glad it worked. link search is off for ${cooldownLabel}.` : 'aight ill skip that host and keep looking.';
     await saveSession({ pk: `SESSION#${sessionId}`, sk: 'STATE', context, history: [...(existing?.history || []), { role: 'user', content: message }, { role: 'assistant', content: reply }].slice(-maxHistory), messageCount: (existing?.messageCount || 0) + 1, cooldownUntil, cooldownReason, linksUsed: body.event === 'link_worked' ? 0 : priorLinksUsed });
-    return response(200, { sessionId, context, cooldownUntil, cooldownReason, reply, linksUsed: body.event === 'link_worked' ? 0 : priorLinksUsed, linkCap, tier: isPro ? 'pro' : 'free' });
+    return response(200, { sessionId, context, cooldownUntil, cooldownReason, reply, linksUsed: body.event === 'link_worked' ? 0 : priorLinksUsed, linkCap });
   }
   const context = existing?.context && typeof existing.context === 'object' ? existing.context : (body.context && typeof body.context === 'object' ? body.context : {});
   const mentionedBlockers = detectBlockers(message);
@@ -461,12 +439,12 @@ async function handleChat(body, isPro) {
   const nextCooldownUntil = capReached ? now + cooldownMs : 0;
   const nextCooldownReason = capReached ? 'cap' : null;
   await saveSession({ pk: `SESSION#${sessionId}`, sk: 'STATE', context: nextContext, history: [...history, ...historyEntry].slice(-maxHistory), messageCount: (existing?.messageCount || 0) + 1, cooldownUntil: nextCooldownUntil, cooldownReason: nextCooldownReason, linksUsed: capReached ? 0 : nextLinksUsed, offTopicStreak, totalOffTopic: Number(existing?.totalOffTopic) || 0 });
-  return response(200, { sessionId, context: nextContext, reply, links: chosen ? [chosen] : [], reportId: chosen ? crypto.randomUUID() : null, linksUsed: nextLinksUsed, linkCap, tier: isPro ? 'pro' : 'free', cooldownUntil: nextCooldownUntil, cooldownReason: nextCooldownReason });
+  return response(200, { sessionId, context: nextContext, reply, links: chosen ? [chosen] : [], reportId: chosen ? crypto.randomUUID() : null, linksUsed: nextLinksUsed, linkCap, cooldownUntil: nextCooldownUntil, cooldownReason: nextCooldownReason });
 }
 
-async function handleReport(body, isPro) {
-  const cooldownMs = isPro ? PRO_COOLDOWN_MS : FREE_COOLDOWN_MS;
-  const cooldownLabel = isPro ? '6h' : '24h';
+async function handleReport(body) {
+  const cooldownMs = COOLDOWN_MS;
+  const cooldownLabel = '24h';
   const sessionId = typeof body.sessionId === 'string' ? body.sessionId : '';
   const session = await getSession(sessionId);
   if (!session) return response(400, { error: 'Session not found.' });
@@ -476,15 +454,14 @@ async function handleReport(body, isPro) {
   const context = { ...(session.context || {}) };
   if (!worked && typeof body.host === 'string') context.blockedHosts = [...new Set([...(context.blockedHosts || []), body.host.toLowerCase()])].slice(-100);
   await saveSession({ ...session, context, cooldownUntil, cooldownReason, linksUsed: worked ? 0 : Number(session.linksUsed || 0) });
-  return response(200, { sessionId, context, cooldownUntil, cooldownReason, reply: worked ? `sick, glad it worked. link search is off for ${cooldownLabel}.` : 'aight ill skip that host and keep looking.', tier: isPro ? 'pro' : 'free' });
+  return response(200, { sessionId, context, cooldownUntil, cooldownReason, reply: worked ? `sick, glad it worked. link search is off for ${cooldownLabel}.` : 'aight ill skip that host and keep looking.' });
 }
 
 export async function handler(event) {
   if (event.requestContext?.http?.method === 'OPTIONS') return response(204, {});
   const path = event.rawPath || event.path || '';
   const body = jsonBody(event);
-  const isPro = await isProRequest(event);
-  if (path.endsWith('/chat')) return handleChat(body, isPro);
-  if (path.endsWith('/report')) return handleReport(body, isPro);
+  if (path.endsWith('/chat')) return handleChat(body);
+  if (path.endsWith('/report')) return handleReport(body);
   return response(404, { error: 'Not found.' });
 }

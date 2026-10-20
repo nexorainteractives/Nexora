@@ -1,16 +1,12 @@
 /**
  * Nexora Chatbot Lambda (Amazon Bedrock Converse — Nova Lite).
  *
- * PRO TIER enforcement (added 2026-09-22):
- * - Reads Authorization: Bearer <token> + X-Nexora-Username headers
- * - Verifies the session token against NexoraUsers; determines isPro
- * - Applies per-user quota in nexora-usage:
- *     free: 30/day, 10/hour, 5s cooldown
- *     pro : 250/day, no hourly cap, no cooldown
- * - Anonymous requests fall back to per-IP quota at the free tier so the
- *   Lambda can't be abused by unauthenticated clients bypassing the JS
- *   rate limiter in chatbot.html.
- * - Over-quota returns HTTP 429 with { error, retryAfter, tier }.
+ * Quota enforcement:
+ * - Reads Authorization: Bearer <token> + X-Nexora-Username headers to key
+ *   the per-user quota in nexora-usage (30/day, 10/hour, 5s cooldown).
+ * - Anonymous requests fall back to per-IP quota so the Lambda can't be
+ *   abused by unauthenticated clients bypassing the JS rate limiter.
+ * - Over-quota returns HTTP 429 with { error, reason, retryAfter }.
  */
 
 import {
@@ -28,10 +24,7 @@ const USERS_TABLE = process.env.USERS_TABLE || "NexoraUsers";
 const USAGE_TABLE = process.env.USAGE_TABLE || "nexora-usage";
 const USAGE_TTL_SECONDS = 3 * 24 * 60 * 60;
 
-const TIER_LIMITS = {
-  free: { perDay: 30,  perHour: 10,       cooldownMs: 5000 },
-  pro:  { perDay: 250, perHour: Infinity, cooldownMs: 0    },
-};
+const FREE_LIMITS = { perDay: 30, perHour: 10, cooldownMs: 5000 };
 
 const CORS = {
   "Content-Type": "application/json",
@@ -68,9 +61,7 @@ async function classifyRequest(event) {
       const rec = user.Item;
       if (rec && rec.sessionToken === token &&
           (!rec.tokenExpiresAt || Number(rec.tokenExpiresAt) > Date.now())) {
-        const proExp = Number(rec.proExpiresAt || 0);
-        const isPro = rec.isPro === true && (!proExp || proExp > Date.now());
-        return { tier: isPro ? "pro" : "free", quotaKey: `u#${username}`, username };
+        return { quotaKey: `u#${username}`, username };
       }
     } catch (err) {
       console.warn("auth lookup failed:", err.message);
@@ -79,14 +70,14 @@ async function classifyRequest(event) {
   const ip = event.requestContext?.http?.sourceIp
     || event.requestContext?.identity?.sourceIp
     || "0.0.0.0";
-  return { tier: "free", quotaKey: `ip#${ip}`, username: null };
+  return { quotaKey: `ip#${ip}`, username: null };
 }
 
 function utcDay(ts)  { return new Date(ts).toISOString().slice(0, 10); }
 function utcHour(ts) { return new Date(ts).toISOString().slice(0, 13); }
 
-async function checkAndConsume(quotaKey, tier) {
-  const limits = TIER_LIMITS[tier] || TIER_LIMITS.free;
+async function checkAndConsume(quotaKey) {
+  const limits = FREE_LIMITS;
   const now = Date.now();
   const day = utcDay(now);
   const hour = utcHour(now);
@@ -153,11 +144,8 @@ export const handler = async (event) => {
     }
 
     const cls = await classifyRequest(event);
-    const gate = await checkAndConsume(cls.quotaKey, cls.tier);
+    const gate = await checkAndConsume(cls.quotaKey);
     if (!gate.allowed) {
-      const upsell = cls.tier === "free"
-        ? " Nexora Pro raises the daily cap to 250 and removes the cooldown."
-        : "";
       const detail =
         gate.reason === "cooldown" ? `Please wait ${gate.retryAfter}s before sending again.` :
         gate.reason === "hour"     ? "Hourly limit reached." :
@@ -166,9 +154,8 @@ export const handler = async (event) => {
         statusCode: 429,
         headers: { ...CORS, "Retry-After": String(gate.retryAfter || 60) },
         body: JSON.stringify({
-          error: detail + upsell,
+          error: detail,
           reason: gate.reason,
-          tier: cls.tier,
           retryAfter: gate.retryAfter || 60,
         }),
       };
@@ -205,10 +192,7 @@ export const handler = async (event) => {
 
     return respond(200, {
       choices: [{ message: { role: "assistant", content: replyText } }],
-      tier: cls.tier,
-      dayRemaining: Number.isFinite(TIER_LIMITS[cls.tier].perDay)
-        ? Math.max(0, TIER_LIMITS[cls.tier].perDay - gate.dayCount)
-        : null,
+      dayRemaining: Math.max(0, FREE_LIMITS.perDay - gate.dayCount),
     });
   } catch (error) {
     console.error("Error:", error);

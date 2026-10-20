@@ -459,12 +459,10 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
     ws.onopen = () => {
         _wsOpened = true;
 
-        // Include the auth token so the WebSocket Lambda can look up
-        // NexoraUsers[username].isPro and enforce the room-capacity gate
-        // (free tier: 10 members; Pro: unlimited). The client also passes
-        // isCreating so the server can distinguish opening a brand-new room
-        // (never rejected) from joining an existing one (may be rejected
-        // with { type: 'error', error: 'ROOM_FULL' }).
+        // Include the auth token and isCreating flag so the WebSocket
+        // Lambda can distinguish opening a brand-new room (never rejected)
+        // from joining an existing one (may be rejected with
+        // { type: 'error', error: 'ROOM_FULL' } once it hits 10 members).
         let _authToken = null;
         try {
             const s = window.NexoraAuth && window.NexoraAuth.getSession && window.NexoraAuth.getSession();
@@ -534,25 +532,10 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
                         return;
         }
         
-        // Host-side upsell when someone tried to join their full room
-        if (data.type === 'pro_upsell') {
-            try {
-                if (window.NexoraNotify && typeof window.NexoraNotify.warning === 'function') {
-                    window.NexoraNotify.warning(data.message || 'Your Circle is full. Upgrade to Nexora Pro for unlimited members.');
-                }
-                if (window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function') {
-                    window.NexoraPro.showUpgradeModal({ reason: data.message || 'Your Circle is full. Nexora Pro allows unlimited members when you\u2019re the host.' });
-                }
-            } catch (_) {}
-            return;
-        }
-
-        // Server broadcasts room capacity state (member count + host tier)
-        // so the sidebar can render "N/10" or "N/Unlimited". Public room
-        // never gets this — it has no cap.
+        // Server broadcasts room capacity state (member count) so the
+        // sidebar can render "N/10". Public room never gets this.
         if (data.type === 'roomState') {
             window.NexoraCircleState = window.NexoraCircleState || {};
-            window.NexoraCircleState.hostIsPro = data.hostIsPro === true;
             window.NexoraCircleState.limit = data.limit;
             try { updateUsersList(); } catch (_) {}
             return;
@@ -561,7 +544,7 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
                                 if (data.type === 'error') {
             if (data.error === 'ROOM_FULL') {
                 // Server rejected the join because the room already has
-                // >= 10 members and the joiner isn't on the Pro tier.
+                // the maximum of 10 members.
                 if (ws) { try { ws.close(); } catch (_) {} ws = null; }
 
                 const attemptedRoomCode = currentRoomCode;
@@ -576,15 +559,8 @@ function connectWebSocket(isCreatingRoom = false, isReconnecting = false, isJoin
                 document.getElementById('loginScreen')?.classList.remove('hidden');
 
                 if (window.NexoraNotify) {
-                    NexoraNotify.error(data.message || 'This Circle is full. Upgrade to Pro to join full rooms and create unlimited ones.');
+                    NexoraNotify.error(data.message || 'This Circle is full (maximum ' + (data.limit || 10) + ' members).');
                 }
-                try {
-                    if (window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function') {
-                        window.NexoraPro.showUpgradeModal({
-                            reason: 'This Circle already has ' + (data.limit || 10) + ' members. Pro users can join and host unlimited-size rooms.'
-                        });
-                    }
-                } catch (_) {}
                 return;
             }
             if (data.error === 'USERNAME_CONFLICT') {
@@ -1019,12 +995,10 @@ function updateUsersList() {
     }
     
     // Public Circle (000000) has no cap → just show the raw count. Private
-    // rooms show "N/10" (free host) or "N/Unlimited" (Pro host).
+    // rooms are capped at 10 members, shown as "N/10".
     const isPublic = currentRoomCode === PUBLIC_ROOM_CODE;
     if (isPublic) {
         userCount.textContent = roomUsers.length;
-    } else if (window.NexoraCircleState && window.NexoraCircleState.hostIsPro === true) {
-        userCount.textContent = roomUsers.length + '/Unlimited';
     } else {
         userCount.textContent = roomUsers.length + '/10';
     }

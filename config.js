@@ -56,11 +56,6 @@ var _CONFIG = {
   // Consent API (Nexora CMP) — records cookie-consent receipts
   consentApiUrl: "https://8gh6xn42gj.execute-api.us-east-2.amazonaws.com",
   // Link Finder AI API Configuration — Replace with your deployed API Gateway URL
-  linkFinderApiUrl: "https://8tz5t8akcd.execute-api.us-east-2.amazonaws.com",
-  // Nexora Pro checkout API (Stripe). Set after deploying aws/pro-checkout.
-  proApiUrl: "https://zzbwtz3lme.execute-api.us-east-2.amazonaws.com",
-  // Stripe publishable key. SAFE to expose in client code — this is the pk_test_ / pk_live_ key,
-  // never the secret sk_ key. Live mode as of 2026-09-23; roll back to pk_test_ if testing again.
-  stripePublishableKey: "pk_live_51Tyk4JCItob7as1gdOldXOdZXQK8dshd8dKYJhgZPS5AGr8ji0mdUbJ6LuetqW7dkUVe9OWMz1MH8NiieEqCnX8R003eIUsJt6"
+  linkFinderApiUrl: "https://8tz5t8akcd.execute-api.us-east-2.amazonaws.com"
 };
 

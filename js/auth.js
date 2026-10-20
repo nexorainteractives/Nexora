@@ -100,9 +100,7 @@
               isAdmin: result.isAdmin || false,
               email: result.email || null,
               emailVerified: !!result.emailVerified,
-              twoFAEnabled: !!result.twoFAEnabled,
-              isPro: result.isPro === true,
-              proExpiresAt: Number(result.proExpiresAt) || 0
+              twoFAEnabled: !!result.twoFAEnabled
             };
             console.log('[NexoraAuth] Migrated to token-only session for:', result.username);
             startAutoSync();
@@ -144,9 +142,7 @@
           isAdmin: result.isAdmin || false,
           email: result.email || null,
           emailVerified: !!result.emailVerified,
-          twoFAEnabled: !!result.twoFAEnabled,
-          isPro: result.isPro === true,
-          proExpiresAt: Number(result.proExpiresAt) || 0
+          twoFAEnabled: !!result.twoFAEnabled
         };
         console.log('[NexoraAuth] Session refreshed for:', username);
         startAutoSync();
@@ -207,15 +203,11 @@
       } else {
         // First time we're seeing this user in this tab — adopt minimal session
         // and verify lazily via the existing auto-sync interval (no refresh).
-        // isPro is left false here on purpose: cross-tab adoption should never
-        // grant Pro until the next refresh call confirms it with the server.
         currentSession = {
           username: creds.username,
           displayName: creds.username,
           token: creds.token,
-          isAdmin: false,
-          isPro: false,
-          proExpiresAt: 0
+          isAdmin: false
         };
         notifyListeners();
         startAutoSync();
@@ -288,9 +280,7 @@
         isAdmin: result.isAdmin || false,
         email: null,
         emailVerified: false,
-        twoFAEnabled: false,
-        isPro: result.isPro === true,
-        proExpiresAt: Number(result.proExpiresAt) || 0
+        twoFAEnabled: false
       };
       notifyListeners();
       
@@ -349,9 +339,7 @@
         isAdmin: result.isAdmin || false,
         email: result.email || null,
         emailVerified: !!result.emailVerified,
-        twoFAEnabled: !!result.twoFAEnabled,
-        isPro: result.isPro === true,
-        proExpiresAt: Number(result.proExpiresAt) || 0
+        twoFAEnabled: !!result.twoFAEnabled
       };
       notifyListeners();
       
@@ -405,9 +393,7 @@
         isAdmin: result.isAdmin || false,
         email: result.email || null,
         emailVerified: !!result.emailVerified,
-        twoFAEnabled: !!result.twoFAEnabled,
-        isPro: result.isPro === true,
-        proExpiresAt: Number(result.proExpiresAt) || 0
+        twoFAEnabled: !!result.twoFAEnabled
       };
       notifyListeners();
 
@@ -599,9 +585,7 @@
         isAdmin: currentSession.isAdmin,
         email: currentSession.email || null,
         emailVerified: !!currentSession.emailVerified,
-        twoFAEnabled: !!currentSession.twoFAEnabled,
-        isPro: currentSession.isPro === true,
-        proExpiresAt: Number(currentSession.proExpiresAt) || 0
+        twoFAEnabled: !!currentSession.twoFAEnabled
       };
       notifyListeners();
     }

@@ -1,5 +1,4 @@
-"""Provision infrastructure for Pro server-side enforcement and deploy the
-three modified Lambdas (chatbot, link-finder, chatroom onMessage).
+"""Deploy the three core Lambdas (chatbot, link-finder, chatroom onMessage).
 
 Steps:
   1. Ensure DynamoDB table `nexora-usage` (pk/sk hash+range, TTL on expiresAt).
@@ -9,7 +8,7 @@ Steps:
   4. Grant the link-finder Lambda role permission to GetItem NexoraUsers.
   5. Build zips (npm install for chatbot + link-finder + chatroom), deploy
      each Lambda via UpdateFunctionCode.
-  6. Set env vars needed by the new code paths (USERS_TABLE, USAGE_TABLE).
+  6. Set env vars needed by the code paths (USERS_TABLE, USAGE_TABLE).
 """
 import json
 import os

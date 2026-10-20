@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last Updated: September 29, 2026**
+**Last Updated: October 20, 2026**
 
 Su Ventures LLC, doing business as Nexora Interactives ("Company," "we," "us," or "our") operates the website located at https://thenexoraproject.xyz/, together with any mirror, backup, or affiliated domains that we own, operate, or control and that host the same or substantially similar content (collectively, the "Site").
 
@@ -38,9 +38,9 @@ When you use the Site, we automatically collect:
 - Game usage logs (e.g., gameplay activity, session length, feature usage)
 - Analytics data via Google Analytics (e.g., browser type, device information, pages visited, time spent on the Site)
 
-### Subscription and Payment Information (Nexora Pro)
+### Payment Information
 
-If you subscribe to Nexora Pro, our payment processor Stripe, Inc. ("Stripe") collects and processes your payment information (such as card details) directly. Nexora does not receive or store your full card number, CVC, or bank account details. From Stripe we receive and store a customer identifier, a subscription identifier, subscription status, and the current period end date, so we can grant and manage your Pro benefits. Stripe's use of your payment information is governed by Stripe's Privacy Policy at https://stripe.com/privacy.
+We do not collect payment information, as the Site does not process payments.
 
 We do not collect other sensitive personal information such as government ID numbers or health data.
 

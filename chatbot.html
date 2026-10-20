@@ -250,33 +250,14 @@ Teaching approach:
 - Don't assign homework, quizzes, or practice problems unless explicitly asked.`
       }
     };
-    // Client-side rate limits reflect the user's tier. Values are pulled from
-    // NexoraPro on every check so tier changes (login/logout/upgrade) take
-    // effect immediately. Backend Lambda is the authoritative enforcer;
-    // these client checks are just UX (show quota, block obvious spam).
+    // Client-side rate limits are UX only; the backend Lambda is the
+    // authoritative enforcer (shows quota, blocks obvious spam).
     const FREE_LIMITS = {
       cooldownMs: 5000,
       perHour: 10,
       perDay: 30,
     };
-    function getRateLimit(){
-      try{
-        var pro = window.NexoraPro;
-        if(pro && typeof pro.getLimits === 'function'){
-          var L = pro.getLimits();
-          return {
-            cooldownMs: Number.isFinite(L.chatbotCooldownMs) ? L.chatbotCooldownMs : FREE_LIMITS.cooldownMs,
-            perHour:    Number.isFinite(L.chatbotPerHour)   ? L.chatbotPerHour   : FREE_LIMITS.perHour,
-            perDay:     Number.isFinite(L.chatbotPerDay)    ? L.chatbotPerDay    : FREE_LIMITS.perDay,
-          };
-        }
-      } catch(_){}
-      return FREE_LIMITS;
-    }
-    function isProNow(){
-      try { return !!(window.NexoraPro && window.NexoraPro.isActive && window.NexoraPro.isActive()); }
-      catch(_) { return false; }
-    }
+    function getRateLimit(){ return FREE_LIMITS; }
 
     function now(){ return Date.now(); }
 
@@ -1066,19 +1047,8 @@ Teaching approach:
       if(!el) return;
       const lim = remainingLimits();
       const d = lim.dayRemaining;
-      const pro = isProNow();
-      if(pro){
-        // Server enforces 250/day; show it if finite, else "PRO" indicator.
-        if(Number.isFinite(d)){
-          el.textContent = `PRO · ${d} message${d !== 1 ? 's' : ''} left today · no cooldown`;
-        } else {
-          el.textContent = 'PRO · unlimited';
-        }
-        el.className = 'quota-info';
-      } else {
-        el.textContent = `${d} message${d !== 1 ? 's' : ''} left today`;
-        el.className = 'quota-info' + (d <= 5 ? ' quota-warn' : '') + (d === 0 ? ' quota-empty' : '');
-      }
+      el.textContent = `${d} message${d !== 1 ? 's' : ''} left today`;
+      el.className = 'quota-info' + (d <= 5 ? ' quota-warn' : '') + (d === 0 ? ' quota-empty' : '');
     }
 
     async function fetchAndAddBotMessage(root, sendEl, oldLabel, skipRecord = false){
@@ -1093,15 +1063,17 @@ Teaching approach:
         const messages = buildOptimizedMessages(systemPrompt, limitedHistory, currentMode);
         let res;
         try {
-          // Send auth headers so the Lambda can look up the user's tier on
-          // NexoraUsers and apply Pro limits (250/day + no cooldown). The
-          // client can lie about being Pro via localStorage, so the server
-          // is the authoritative check; these headers give it what it needs.
-          const proHeaders = (window.NexoraPro && typeof window.NexoraPro.authHeaders === 'function')
-            ? window.NexoraPro.authHeaders() : {};
+          // Send auth headers so the Lambda can key the per-user daily quota.
+          const authHeaders = (function(){
+            try {
+              var s = window.NexoraAuth && window.NexoraAuth.getSession && window.NexoraAuth.getSession();
+              if (s && s.token) return { 'Authorization': 'Bearer ' + s.token, 'X-Nexora-Username': String(s.username || '') };
+            } catch(_){}
+            return {};
+          })();
           res = await fetch(LAMBDA_ENDPOINT, {
             method: "POST",
-            headers: Object.assign({ "Content-Type": "application/json" }, proHeaders),
+            headers: Object.assign({ "Content-Type": "application/json" }, authHeaders),
             body: JSON.stringify({ messages }),
             mode: 'cors'
           });
@@ -1115,14 +1087,6 @@ Teaching approach:
             const errorText = await res.text();
             try { parsed = JSON.parse(errorText); errorDetail = parsed.error || parsed.message || errorText || errorDetail; } catch { errorDetail = errorText || errorDetail; }
           } catch {}
-          // Server rejected due to daily cap on free tier — surface the buy-pro modal.
-          if(res.status === 429 && parsed && parsed.tier === 'free' && parsed.reason === 'day'){
-            try {
-              if(window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function'){
-                window.NexoraPro.showUpgradeModal({ reason: 'Free tier is capped at 30 AI messages per day. Nexora Pro raises it to 250 with no cooldown.' });
-              }
-            } catch(_) {}
-          }
           throw new Error(errorDetail);
         }
         const data = await res.json();
@@ -1174,17 +1138,6 @@ Teaching approach:
           if(!gate.reason.dayOk)  reasons.push('daily limit — try again tomorrow');
           showSystemNote(`⚠ You've reached the ${reasons.join(' & ')}.`, root);
           updateQuotaDisplay(root);
-          // Only nudge free users toward the upgrade; Pro users at cap have
-          // already spent their higher quota, so an upgrade modal is noise.
-          if(!isProNow() && (!gate.reason.dayOk || !gate.reason.hourOk)){
-            try {
-              if(window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function'){
-                window.NexoraPro.showUpgradeModal({
-                  reason: 'Free tier is capped at 30 messages/day. Upgrade for 250/day and no cooldown.'
-                });
-              }
-            } catch(_){}
-          }
         }
         return;
       }
@@ -1286,15 +1239,6 @@ Teaching approach:
         }
       }
     };
-
-    // Refresh the quota display whenever the user's tier changes so upgrades
-    // (or logout) reflect immediately without a page reload.
-    try {
-      document.addEventListener('nexora:pro-changed', function(){
-        const root = document.querySelector('.nexora') || document;
-        try { updateQuotaDisplay(root); } catch(_) {}
-      });
-    } catch(_) {}
 
     window.NexoraChat.init(document.querySelector('.nexora') || document);
     if(document.readyState !== "complete"){

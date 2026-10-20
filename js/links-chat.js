@@ -115,26 +115,11 @@
     send.disabled = active;
     window.clearInterval(cooldownTimer);
     if (active) cooldownTimer = window.setInterval(() => applyCooldown(cooldownUntil), 30000);
-    const pro = !!(window.NexoraPro && window.NexoraPro.isActive && window.NexoraPro.isActive());
     if (active) {
       const minsLeft = Math.ceil((cooldownUntil - Date.now()) / 60000);
-      const tierNote = pro ? '' : ' (Pro cuts this to 3.5h)';
-      setMeta(`on cooldown, ${minsLeft} min left${tierNote}`);
-      // Only nudge free users toward Pro, and only once per cooldown so we
-      // don't spam the modal every 30s tick from the interval above.
-      if (!pro && !applyCooldown._upsold) {
-        applyCooldown._upsold = true;
-        try {
-          if (window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function') {
-            window.NexoraPro.showUpgradeModal({
-              reason: 'Link Finder cooldown is 24h for free users. Pro cuts it to 3.5h.'
-            });
-          }
-        } catch (_) {}
-      }
+      setMeta(`on cooldown, ${minsLeft} min left`);
     } else if (cooldownUntil) {
       setMeta('cooldown done, lmk whats blocked or if a link worked');
-      applyCooldown._upsold = false;
     }
     return active;
   }
@@ -152,13 +137,17 @@
     saveSession();
     showTyping();
     try {
-      // Auth headers let the Lambda look up the user's tier and pick the
-      // shorter Pro cooldown (3.5h) instead of the 24h free-tier default.
-      const proHeaders = (window.NexoraPro && typeof window.NexoraPro.authHeaders === 'function')
-        ? window.NexoraPro.authHeaders() : {};
+      // Send auth headers so the Lambda can key the per-user session/cooldown.
+      const authHeaders = (function(){
+        try {
+          const s = window.NexoraAuth && window.NexoraAuth.getSession && window.NexoraAuth.getSession();
+          if (s && s.token) return { 'Authorization': 'Bearer ' + s.token, 'X-Nexora-Username': String(s.username || '') };
+        } catch (_) {}
+        return {};
+      })();
       const response = await fetch(`${apiBase}/chat`, {
         method: 'POST',
-        headers: Object.assign({ 'Content-Type': 'application/json' }, proHeaders),
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders),
         body: JSON.stringify({
           message,
           history: session.history,
@@ -173,15 +162,6 @@
       session.id = data.sessionId || session.id;
       session.context = { ...getContext(), ...(data.context && typeof data.context === 'object' ? data.context : {}) };
       if (data.cooldownUntil) applyCooldown(data.cooldownUntil);
-      // Server signalled the link-cap was reached — nudge the free user
-      // toward the buy-pro modal so they can raise the cap immediately.
-      if (data.cooldownReason === 'cap' && data.tier === 'free') {
-        try {
-          if (window.NexoraPro && typeof window.NexoraPro.showUpgradeModal === 'function') {
-            window.NexoraPro.showUpgradeModal({ reason: 'Free tier is capped at 5 links per cycle. Nexora Pro raises it to 10 and cuts the cooldown to 6 hours.' });
-          }
-        } catch (_) {}
-      }
       const reply = data.reply || data.message || data.text || 'idk what happened, lmk whats blocked and ill try again.';
       addMessage('bot', reply, data.links, data.reportId);
       session.history.push({ role: 'assistant', content: reply });
@@ -213,19 +193,8 @@
       return false;
     }
     if (verdict === 'worked' && !cooldownUntil) {
-      // Fall back to a client-side cooldown if the server didn't set one.
-      // Duration comes from NexoraPro so Pro users see 3.5h and free users
-      // see 24h — the server is authoritative once its update ships.
-      let clientCooldownMs = 24 * 60 * 60 * 1000;
-      try {
-        if (window.NexoraPro && typeof window.NexoraPro.getLimits === 'function') {
-          const lim = window.NexoraPro.getLimits();
-          if (Number.isFinite(lim.linkFinderCooldownMs) && lim.linkFinderCooldownMs > 0) {
-            clientCooldownMs = lim.linkFinderCooldownMs;
-          }
-        }
-      } catch (_) {}
-      applyCooldown(Date.now() + clientCooldownMs);
+      // Fall back to a client-side 24h cooldown if the server didn't set one.
+      applyCooldown(Date.now() + 24 * 60 * 60 * 1000);
     }
     return true;
   }

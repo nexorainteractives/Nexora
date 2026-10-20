@@ -14,26 +14,6 @@ const SYSTEM_PREFIXES = [
 ];
 const TTL_DAYS = 31;
 
-// Verify the joiner's session token against NexoraUsers and return true only
-// when the user is currently Pro. Any lookup failure = false (free-tier).
-async function isProJoiner(username, token) {
-    if (!username || !token) return false;
-    try {
-        const user = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { username: String(username).toLowerCase() }
-        }));
-        const rec = user.Item;
-        if (!rec || rec.sessionToken !== token) return false;
-        if (rec.tokenExpiresAt && Number(rec.tokenExpiresAt) < Date.now()) return false;
-        const proExp = Number(rec.proExpiresAt || 0);
-        return rec.isPro === true && (!proExp || proExp > Date.now());
-    } catch (err) {
-        console.warn('isProJoiner failed:', err?.message || err);
-        return false;
-    }
-}
-
 // Flagged words cache - refreshes every 60 seconds
 let _fwCache = null;
 let _fwCacheTs = 0;
@@ -129,36 +109,23 @@ export const handler = async (event) => {
                 return { statusCode: 200, body: JSON.stringify({ error: 'Username conflict' }) };
             }
 
-            // Capacity gate is based on the HOST's tier: if the host has
-            // Nexora Pro, the room is unlimited (free members can join).
-            // If the host is free, the room caps at 10. When the 11th
-            // joiner shows up, tell them the room is full AND upsell the
-            // host so they can upgrade to raise the cap.
-            const joinerIsPro = await isProJoiner(username, token);
+            // Private Circles are capped at 10 members. The public lobby
+            // (000000) and a freshly created room are never rejected.
             if (isCreating || roomCode === '000000') {
-                // Fresh room or public lobby: no cap, just record hostness.
+                // Fresh room or public lobby: no cap.
             } else {
                 const otherActive = roomConnections.filter(item =>
                     item.status === 'ACTIVE' && item.connectionId !== connectionId
                 );
-                const host = otherActive.find(item => item.isHost === true) || otherActive.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))[0];
-                const hostIsPro = !!(host && host.hostIsPro === true);
-                if (!hostIsPro && otherActive.length >= FREE_ROOM_LIMIT) {
+                if (otherActive.length >= FREE_ROOM_LIMIT) {
                     await postToConnection(apiGateway, connectionId, {
                         type: 'error',
                         error: 'ROOM_FULL',
                         limit: FREE_ROOM_LIMIT,
-                        message: `The host doesn't have Nexora Pro, so this Circle is capped at ${FREE_ROOM_LIMIT} members.`,
+                        message: `This Circle is full (maximum ${FREE_ROOM_LIMIT} members).`,
                         username,
                         roomCode,
                     });
-                    if (host && host.connectionId && host.connectionId !== connectionId) {
-                        await postToConnection(apiGateway, host.connectionId, {
-                            type: 'pro_upsell',
-                            reason: 'room_full',
-                            message: `${username} tried to join your Circle but it's full for free hosts. Upgrade to Nexora Pro for unlimited members.`,
-                        });
-                    }
                     return { statusCode: 200, body: JSON.stringify({ error: 'Room full' }) };
                 }
             }
@@ -166,7 +133,7 @@ export const handler = async (event) => {
             await ddb.send(new UpdateCommand({
                 TableName: 'ChatConnections',
                 Key: { connectionId },
-                UpdateExpression: 'SET roomCode = :rc, username = :un, #s = :st, joinedAt = :ja, isHost = :ih, hostIsPro = :hp',
+                UpdateExpression: 'SET roomCode = :rc, username = :un, #s = :st, joinedAt = :ja, isHost = :ih',
                 ExpressionAttributeNames: { '#s': 'status' },
                 ExpressionAttributeValues: {
                     ':rc': roomCode,
@@ -174,26 +141,20 @@ export const handler = async (event) => {
                     ':st': status || 'ACTIVE',
                     ':ja': Date.now(),
                     ':ih': !!isCreating,
-                    ':hp': isCreating ? joinerIsPro : false,
                 }
             }));
-            console.log('User joined:', username, roomCode, 'isHost=', !!isCreating, 'hostIsPro=', isCreating ? joinerIsPro : false);
+            console.log('User joined:', username, roomCode, 'isHost=', !!isCreating);
 
             // Broadcast current roomState so every client can render the
-            // "N/10" or "N/Unlimited" counter based on the host's tier.
-            // Public room (000000) is excluded — no cap, no display needed.
+            // "N/10" counter. Public room (000000) is excluded — no cap.
             if (roomCode !== '000000') {
                 const afterConnections = await getConnectionsByRoom(roomCode);
                 const active = afterConnections.filter(item => item.status === 'ACTIVE');
-                const host = active.find(item => item.isHost === true)
-                    || active.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))[0];
-                const hostIsProNow = !!(host && host.hostIsPro === true);
                 const state = {
                     type: 'roomState',
                     roomCode,
                     memberCount: active.length,
-                    hostIsPro: hostIsProNow,
-                    limit: hostIsProNow ? null : FREE_ROOM_LIMIT,
+                    limit: FREE_ROOM_LIMIT,
                 };
                 await Promise.all(active.map(c =>
                     postToConnection(apiGateway, c.connectionId, state)

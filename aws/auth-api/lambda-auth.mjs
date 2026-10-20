@@ -37,15 +37,6 @@ function isAdminUser(username) {
   return ADMIN_USERNAMES.includes((username || '').toLowerCase());
 }
 
-// Read tier state off a NexoraUsers record. proExpiresAt is a millisecond
-// timestamp written by the Stripe webhook; zero/missing = never Pro.
-function proFields(record) {
-  const rec = record || {};
-  const expiresAt = Number(rec.proExpiresAt || 0);
-  const active = rec.isPro === true && (!expiresAt || expiresAt > Date.now());
-  return { isPro: active, proExpiresAt: expiresAt };
-}
-
 // CORS headers
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -244,8 +235,7 @@ export const handler = async (event) => {
           username: username.toLowerCase(),
           displayName: username,
           token,
-          isAdmin: isAdminUser(username),
-          ...proFields(null)
+          isAdmin: isAdminUser(username)
         })
       };
     }
@@ -364,8 +354,7 @@ export const handler = async (event) => {
           isAdmin: isAdminUser(user.Item.username),
           email: user.Item.email || null,
           emailVerified: !!user.Item.emailVerified,
-          twoFAEnabled: !!user.Item.twoFAEnabled,
-          ...proFields(user.Item)
+          twoFAEnabled: !!user.Item.twoFAEnabled
         })
       };
     }
@@ -421,8 +410,7 @@ export const handler = async (event) => {
           isAdmin: isAdminUser(record.username),
           email: record.email || null,
           emailVerified: !!record.emailVerified,
-          twoFAEnabled: !!record.twoFAEnabled,
-          ...proFields(record)
+          twoFAEnabled: !!record.twoFAEnabled
         })
       };
     }
@@ -682,8 +670,7 @@ export const handler = async (event) => {
           isAdmin: isAdminUser(user.Item.username),
           email: user.Item.email || null,
           emailVerified: !!user.Item.emailVerified,
-          twoFAEnabled: !!user.Item.twoFAEnabled,
-          ...proFields(user.Item)
+          twoFAEnabled: !!user.Item.twoFAEnabled
         })
       };
     }
@@ -731,8 +718,7 @@ export const handler = async (event) => {
           isAdmin: isAdminUser(user.Item.username),
           email: user.Item.email || null,
           emailVerified: !!user.Item.emailVerified,
-          twoFAEnabled: !!user.Item.twoFAEnabled,
-          ...proFields(user.Item)
+          twoFAEnabled: !!user.Item.twoFAEnabled
         })
       };
     }

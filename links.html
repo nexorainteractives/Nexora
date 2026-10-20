@@ -643,50 +643,6 @@ body { background: transparent; color: var(--text); }
       </section>
 
     </div>
-
-    <!-- Sign-in footer: lets Pro members sign in so their higher search cap applies here too. -->
-    <footer class="lf-account-bar" id="lf-account-bar">
-      <div class="lf-account-status" id="lf-account-loggedout">
-        <i class="fas fa-crown" aria-hidden="true"></i>
-        <span>Premium member? <button type="button" class="lf-account-link" id="lf-account-signin">Sign in</button> to unlock 10 searches/day.</span>
-      </div>
-      <div class="lf-account-status hidden" id="lf-account-loggedin">
-        <i class="fas fa-user" aria-hidden="true"></i>
-        <span>Signed in as <b id="lf-account-username"></b> <span id="lf-account-tier" class="lf-account-tier"></span></span>
-        <button type="button" class="lf-account-link" id="lf-account-signout">Sign out</button>
-      </div>
-    </footer>
-  </div>
-</div>
-
-<!-- Minimal sign-in modal (mirrors account.html's auth modal, trimmed down) -->
-<div class="lf-auth-overlay" id="lfAuthModal">
-  <div class="lf-auth-modal">
-    <button type="button" class="lf-auth-close" id="lfAuthClose" aria-label="Close">&times;</button>
-    <h2 class="lf-auth-title" id="lfAuthTitle">Sign In</h2>
-    <p class="lf-auth-subtitle" id="lfAuthSubtitle">Sign in to apply your Nexora Pro benefits here.</p>
-    <form class="lf-auth-form" id="lfAuthForm">
-      <div class="lf-auth-error" id="lfAuthError"></div>
-      <div class="lf-auth-field">
-        <label for="lfAuthUsername">Username</label>
-        <input type="text" id="lfAuthUsername" autocomplete="username" required />
-      </div>
-      <div class="lf-auth-field">
-        <label for="lfAuthPassword">Password</label>
-        <input type="password" id="lfAuthPassword" autocomplete="current-password" required />
-      </div>
-      <button type="submit" class="lf-big-btn" id="lfAuthSubmit">Sign In</button>
-    </form>
-    <form class="lf-auth-form hidden" id="lfAuthCodeForm">
-      <div class="lf-auth-error" id="lfAuthCodeError"></div>
-      <p class="lf-auth-subtitle" style="margin:0 0 14px;">Enter the 6-digit code we emailed you.</p>
-      <div class="lf-auth-field">
-        <label for="lfAuthCode">Code</label>
-        <input type="text" inputmode="numeric" maxlength="6" id="lfAuthCode" autocomplete="one-time-code" required />
-      </div>
-      <button type="submit" class="lf-big-btn" id="lfAuthCodeSubmit">Verify</button>
-    </form>
-    <p class="lf-auth-switch">Don't have an account? <a id="lfAuthSwitch">Create one</a></p>
   </div>
 </div>
 
@@ -754,7 +710,6 @@ var _CONFIG = {
 </script>
 <script src="/config.js"></script>
 <script src="/js/auth.js"></script>
-<script src="/js/pro.js"></script>
 
 <script>
 /* Nexora Link Finder - Friendly 3-step flow */
@@ -771,15 +726,8 @@ var _CONFIG = {
   const MAX_ACCEPTED = 30;
   const MAX_BROKEN   = 200;
 
-  // Daily search cap follows the signed-in user's Pro tier (5 free / 10 Pro).
-  // Falls back to the free cap if NexoraPro hasn't loaded yet.
+  // Daily search cap.
   function getDailyLimit() {
-    try {
-      if (window.NexoraPro && typeof window.NexoraPro.getLimits === 'function') {
-        var lim = window.NexoraPro.getLimits().linkFinderPerSession;
-        if (Number.isFinite(lim)) return lim;
-      }
-    } catch (_) {}
     return 5;
   }
 
@@ -884,18 +832,8 @@ var _CONFIG = {
     catch { return ''; }
   }
 
-  // Reset cycle length follows the signed-in user's tier, same as the
-  // Link Finder chat cooldown (24h free / 6h Pro) — NOT a fixed calendar
-  // day. A pure midnight reset ignored the Pro perk entirely: Pro users
-  // still had to wait until the next calendar day like free users, just
-  // with a higher cap. Falls back to 24h if NexoraPro hasn't loaded yet.
+  // Reset cycle length: a rolling 24 hours from the first search.
   function getCycleMs() {
-    try {
-      if (window.NexoraPro && typeof window.NexoraPro.getLimits === 'function') {
-        var ms = window.NexoraPro.getLimits().linkFinderCooldownMs;
-        if (Number.isFinite(ms) && ms > 0) return ms;
-      }
-    } catch (_) {}
     return 24 * 60 * 60 * 1000;
   }
   function getUsage() {
@@ -1269,31 +1207,6 @@ var _CONFIG = {
 
   if (!checkLimit()) show('welcome');
 
-  // NexoraAuth resolves the signed-in session asynchronously (it verifies
-  // the saved token with a network call), so getDailyLimit() reads the
-  // free-tier default (5) for a moment on every load even for a Pro user.
-  // The checkLimit() call above can therefore show the "come back
-  // tomorrow" limit screen for a Pro user who had already used their free
-  // quota earlier that day. Re-run the limit check once the real tier is
-  // known so it self-corrects instead of leaving them stuck on that screen.
-  function recheckLimitAfterAuth() {
-    const visible = Object.keys(screens).find((k) => !screens[k].classList.contains('hidden'));
-    if (visible === 'limit') {
-      if (!checkLimit()) show('welcome');
-    } else if (visible === 'welcome') {
-      updateWelcomeUsage();
-    } else if (visible === 'results') {
-      const limit = getDailyLimit();
-      const remaining = Math.max(0, limit - getUsage().count);
-      resultUsage.textContent = usageLabel(remaining, limit);
-      nextBtn.style.display = remaining > 0 ? '' : 'none';
-    }
-  }
-  document.addEventListener('nexora:pro-changed', recheckLimitAfterAuth);
-  if (window.NexoraAuth && typeof window.NexoraAuth.onAuthChange === 'function') {
-    window.NexoraAuth.onAuthChange(recheckLimitAfterAuth);
-  }
-
   // Soft accept signal when the user actually opens the link (in case they
   // skip pressing the explicit "It Works" button).
   openLink.addEventListener('click', () => {
@@ -1301,141 +1214,6 @@ var _CONFIG = {
   });
 
   window.NexoraLinkFinder = { version: '4.0.0' };
-})();
-</script>
-
-<script>
-/* Account footer: sign-in bar + minimal auth modal, so Pro members can sign
- * in on this standalone page and get the higher search cap applied. */
-(function () {
-  'use strict';
-
-  const bar = document.getElementById('lf-account-bar');
-  const loggedOutEl = document.getElementById('lf-account-loggedout');
-  const loggedInEl  = document.getElementById('lf-account-loggedin');
-  const usernameEl  = document.getElementById('lf-account-username');
-  const tierEl      = document.getElementById('lf-account-tier');
-  const signinBtn   = document.getElementById('lf-account-signin');
-  const signoutBtn  = document.getElementById('lf-account-signout');
-
-  const modal   = document.getElementById('lfAuthModal');
-  const form    = document.getElementById('lfAuthForm');
-  const errEl   = document.getElementById('lfAuthError');
-  const title   = document.getElementById('lfAuthTitle');
-  const subtitle = document.getElementById('lfAuthSubtitle');
-  const submitBtn = document.getElementById('lfAuthSubmit');
-  const switchEl  = document.getElementById('lfAuthSwitch');
-  const closeBtn  = document.getElementById('lfAuthClose');
-  const usernameInput = document.getElementById('lfAuthUsername');
-  const passwordInput = document.getElementById('lfAuthPassword');
-
-  const codeForm   = document.getElementById('lfAuthCodeForm');
-  const codeErrEl  = document.getElementById('lfAuthCodeError');
-  const codeInput  = document.getElementById('lfAuthCode');
-  const codeSubmitBtn = document.getElementById('lfAuthCodeSubmit');
-  let pending2FA = null; // { username, pendingToken }
-
-  let mode = 'login';
-
-  function openModal(m) {
-    mode = m;
-    errEl.textContent = ''; errEl.classList.remove('show');
-    form.reset();
-    form.classList.remove('hidden');
-    codeForm.classList.add('hidden');
-    pending2FA = null;
-    if (mode === 'login') {
-      title.textContent = 'Sign In';
-      subtitle.textContent = 'Sign in to apply your Nexora Pro benefits here.';
-      submitBtn.textContent = 'Sign In';
-      switchEl.innerHTML = 'Don\u2019t have an account? <a id="lfAuthSwitch2">Create one</a>';
-    } else {
-      title.textContent = 'Create Account';
-      subtitle.textContent = 'Create a free Nexora account, then upgrade to Pro anytime.';
-      submitBtn.textContent = 'Create Account';
-      switchEl.innerHTML = 'Already have an account? <a id="lfAuthSwitch2">Sign in</a>';
-    }
-    document.getElementById('lfAuthSwitch2').addEventListener('click', () => openModal(mode === 'login' ? 'register' : 'login'));
-    modal.classList.add('open');
-  }
-  function closeModal() { modal.classList.remove('open'); }
-
-  if (signinBtn) signinBtn.addEventListener('click', () => openModal('login'));
-  if (closeBtn) closeBtn.addEventListener('click', closeModal);
-  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-
-  if (signoutBtn) signoutBtn.addEventListener('click', async () => {
-    try { await window.NexoraAuth.logout(); } catch (_) {}
-    refreshAccountUI();
-  });
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    errEl.textContent = ''; errEl.classList.remove('show');
-    const username = usernameInput.value.trim();
-    const password = passwordInput.value;
-    submitBtn.disabled = true;
-    try {
-      const result = mode === 'login'
-        ? await window.NexoraAuth.login(username, password, false)
-        : await window.NexoraAuth.register(username, password, false);
-      if (result && result.requires2FA) {
-        pending2FA = { username: result.username, pendingToken: result.pendingToken };
-        codeErrEl.textContent = ''; codeErrEl.classList.remove('show');
-        codeForm.reset();
-        form.classList.add('hidden');
-        codeForm.classList.remove('hidden');
-        subtitle.textContent = 'Two-factor authentication is enabled on this account.';
-        return;
-      }
-      if (!result || !result.success) throw new Error((result && result.error) || 'Something went wrong.');
-      closeModal();
-      refreshAccountUI();
-    } catch (err) {
-      errEl.textContent = err && err.message ? err.message : 'Sign-in failed.';
-      errEl.classList.add('show');
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
-
-  codeForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    codeErrEl.textContent = ''; codeErrEl.classList.remove('show');
-    if (!pending2FA) return;
-    const code = codeInput.value.trim();
-    codeSubmitBtn.disabled = true;
-    try {
-      const result = await window.NexoraAuth.verifyTwoFactor(pending2FA.username, pending2FA.pendingToken, code, false);
-      if (!result || !result.success) throw new Error((result && result.error) || 'Invalid or expired code.');
-      closeModal();
-      refreshAccountUI();
-    } catch (err) {
-      codeErrEl.textContent = err && err.message ? err.message : 'Verification failed.';
-      codeErrEl.classList.add('show');
-    } finally {
-      codeSubmitBtn.disabled = false;
-    }
-  });
-
-  function refreshAccountUI() {
-    const loggedIn = !!(window.NexoraAuth && window.NexoraAuth.isLoggedIn && window.NexoraAuth.isLoggedIn());
-    if (loggedOutEl) loggedOutEl.classList.toggle('hidden', loggedIn);
-    if (loggedInEl) loggedInEl.classList.toggle('hidden', !loggedIn);
-    if (loggedIn) {
-      const session = window.NexoraAuth.getSession();
-      if (usernameEl) usernameEl.textContent = session ? session.username : '';
-      const pro = !!(window.NexoraPro && window.NexoraPro.isActive && window.NexoraPro.isActive());
-      if (tierEl) tierEl.textContent = pro ? 'PRO' : 'FREE';
-    }
-  }
-
-  document.addEventListener('nexora:pro-changed', refreshAccountUI);
-  if (window.NexoraAuth && typeof window.NexoraAuth.onAuthChange === 'function') {
-    window.NexoraAuth.onAuthChange(refreshAccountUI);
-  } else {
-    setTimeout(refreshAccountUI, 300);
-  }
 })();
 </script>
 
