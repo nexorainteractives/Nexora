@@ -10,7 +10,7 @@
     }
   }(document.createElement('script'),
     document.getElementsByTagName('script')[0],
-    '//cdn.taboola.com/libtrc/anymindgroup-native-network/loader.js',
+    '//cdn.taboola.com/libtrc/anymindgroup-thenexoraprojectxyz/loader.js',
     'tb_loader_script');
   if (window.performance && typeof window.performance.mark === 'function') {
     window.performance.mark('tbl_ic');
