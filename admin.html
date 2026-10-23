@@ -710,7 +710,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
       loginErr.textContent = 'Too many attempts. Try again in ' + wait + ' minute' + (wait === 1 ? '' : 's') + '.';
       return;
     }
-    var u = (loginUser.value || '').trim().toLowerCase();
+    var u = (loginUser.value || '').trim();
     var p = loginPass.value || '';
     if (!u || !p) { loginErr.textContent = 'Enter username and password.'; return; }
     loginBtn.disabled = true;
