@@ -72,6 +72,7 @@ body[data-state="app"] #app { display: flex; }
   text-align: center;
 }
 .login-card form { display: flex; flex-direction: column; gap: 12px; }
+#login-2fa { display: flex; flex-direction: column; gap: 12px; }
 .login-card input {
   padding: 12px 14px;
   border-radius: 10px;
@@ -427,6 +428,10 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     <form id="login-form" autocomplete="on">
       <input id="login-user" name="username" type="text" placeholder="Username" autocomplete="username" required autocapitalize="off" spellcheck="false" />
       <input id="login-pass" name="password" type="password" placeholder="Password" autocomplete="current-password" required />
+      <div id="login-2fa" style="display:none">
+        <input id="login-code" name="one-time-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" />
+        <button id="resend-btn" type="button">Resend code</button>
+      </div>
       <button id="login-btn" type="submit">Sign in</button>
       <p id="login-error" class="login-error" role="alert"></p>
     </form>
@@ -540,6 +545,9 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
   var loginPass = document.getElementById('login-pass');
   var loginBtn = document.getElementById('login-btn');
   var loginErr = document.getElementById('login-error');
+  var login2fa = document.getElementById('login-2fa');
+  var loginCode = document.getElementById('login-code');
+  var resendBtn = document.getElementById('resend-btn');
   var whoName = document.getElementById('who-name');
   var logoutBtn = document.getElementById('logout-btn');
   var newUrl = document.getElementById('new-url');
@@ -702,9 +710,73 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     loadLinks();
   }
 
+  var pending2FA = null;
+
+  function finishLogin(data, fallbackUser) {
+    if (data.isAdmin !== true) {
+      loginErr.textContent = 'That account is not an admin.';
+      return false;
+    }
+    resetTries();
+    session = { username: data.username || fallbackUser, token: data.token };
+    writeCreds(session);
+    try { localStorage.setItem(SHARED_CREDS_KEY, JSON.stringify({ username: session.username, token: session.token })); } catch (e) {}
+    loginPass.value = '';
+    loginCode.value = '';
+    showApp();
+    return true;
+  }
+
+  function resetLoginForm() {
+    pending2FA = null;
+    login2fa.style.display = 'none';
+    loginCode.value = '';
+    loginUser.disabled = false;
+    loginPass.disabled = false;
+    loginBtn.textContent = 'Sign in';
+  }
+
+  function enter2FAMode(username, pendingToken) {
+    pending2FA = { username: username, pendingToken: pendingToken };
+    login2fa.style.display = 'flex';
+    loginUser.disabled = true;
+    loginPass.disabled = true;
+    loginBtn.textContent = 'Verify';
+    loginErr.textContent = 'Enter the 6-digit code sent to your phone.';
+    loginCode.value = '';
+    loginCode.focus();
+  }
+
   loginForm.addEventListener('submit', function (e) {
     e.preventDefault();
     loginErr.textContent = '';
+
+    if (pending2FA) {
+      var code = (loginCode.value || '').trim();
+      if (!/^\d{6}$/.test(code)) { loginErr.textContent = 'Enter the 6-digit code.'; return; }
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Verifying...';
+      fetch(AUTH_API + '/auth/2fa/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: pending2FA.username, pendingToken: pending2FA.pendingToken, code: code })
+      }).then(function (r) {
+        return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+      }).then(function (res) {
+        if (!res.ok || !res.data.token) {
+          loginErr.textContent = res.data.error || 'Invalid or expired code.';
+          return;
+        }
+        if (finishLogin(res.data, pending2FA.username)) resetLoginForm();
+      }).catch(function () {
+        loginErr.textContent = 'Network error. Try again.';
+      }).finally(function () {
+        loginBtn.disabled = false;
+        if (pending2FA) loginBtn.textContent = 'Verify';
+      });
+      return;
+    }
+
     var wait = rateLimit();
     if (wait > 0) {
       loginErr.textContent = 'Too many attempts. Try again in ' + wait + ' minute' + (wait === 1 ? '' : 's') + '.';
@@ -722,25 +794,45 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     }).then(function (r) {
       return r.json().then(function (d) { return { ok: r.ok, data: d }; });
     }).then(function (res) {
+      if (res.ok && res.data.requires2FA) {
+        enter2FAMode(res.data.username || u, res.data.pendingToken);
+        return;
+      }
       if (!res.ok || !res.data.token) {
         loginErr.textContent = res.data.error || 'Login failed.';
         return;
       }
-      if (res.data.isAdmin !== true) {
-        loginErr.textContent = 'That account is not an admin.';
-        return;
-      }
-      resetTries();
-      session = { username: res.data.username || u, token: res.data.token };
-      writeCreds(session);
-      try { localStorage.setItem(SHARED_CREDS_KEY, JSON.stringify({ username: session.username, token: session.token })); } catch (e) {}
-      loginPass.value = '';
-      showApp();
+      finishLogin(res.data, u);
     }).catch(function () {
       loginErr.textContent = 'Network error. Try again.';
     }).finally(function () {
       loginBtn.disabled = false;
-      loginBtn.textContent = 'Sign in';
+      if (!pending2FA) loginBtn.textContent = 'Sign in';
+    });
+  });
+
+  resendBtn.addEventListener('click', function () {
+    if (!pending2FA) return;
+    loginErr.textContent = '';
+    resendBtn.disabled = true;
+    resendBtn.textContent = 'Sending...';
+    fetch(AUTH_API + '/auth/2fa/resend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: pending2FA.username, pendingToken: pending2FA.pendingToken })
+    }).then(function (r) {
+      return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+    }).then(function (res) {
+      if (res.ok) {
+        loginErr.textContent = 'A new code was sent.';
+      } else {
+        loginErr.textContent = res.data.error || 'Could not resend code.';
+      }
+    }).catch(function () {
+      loginErr.textContent = 'Network error. Try again.';
+    }).finally(function () {
+      resendBtn.disabled = false;
+      resendBtn.textContent = 'Resend code';
     });
   });
 
@@ -748,6 +840,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     var s = session;
     session = null;
     clearCreds();
+    resetLoginForm();
     setState('login');
     loginErr.textContent = '';
     if (s && s.token) {
