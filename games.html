@@ -664,16 +664,15 @@
 
   <div class="content-wrapper">
     <h2 class="section-title" id="allGamesTitle" style="margin: 32px 0 16px; padding: 0 20px;">All Games</h2>
-    <div id="taboola-below-article-feed" style="margin: 0 0 24px; padding: 0 20px;"></div>
+    <div id="taboola-below-article-feed-1" style="margin: 0 0 24px; padding: 0 20px;"></div>
     <script>
       window._taboola = window._taboola || [];
       _taboola.push({
-        mode: 'thumbnails-base-mode',
-        container: 'taboola-below-article-feed',
-        placement: 'Below Article Feed',
+        mode: 'thumbs-feed-01-a-delta',
+        container: 'taboola-below-article-feed-1',
+        placement: 'Below Article Feed 1',
         target_type: 'mix'
       });
-      _taboola.push({ flush: true });
     </script>
     <!-- Game Grid -->
     <div class="grid" id="gameGrid"></div>
@@ -681,6 +680,18 @@
 
   <!-- Pagination -->
   <div class="pagination" id="pagination"></div>
+
+  <div id="taboola-below-article-feed-2" style="margin: 24px auto 32px; padding: 0 20px; max-width: 1200px;"></div>
+  <script>
+    window._taboola = window._taboola || [];
+    _taboola.push({
+      mode: 'thumbs-feed-01-a-delta',
+      container: 'taboola-below-article-feed-2',
+      placement: 'Below Article Feed 2',
+      target_type: 'mix'
+    });
+    _taboola.push({ flush: true });
+  </script>
 
   <!-- Your Favorites Section -->
   <div class="game-section glass-section" id="yourFavoritesSection" style="display: none; margin: 32px auto; max-width: 1200px; width: calc(100% - 40px);">
