@@ -10,6 +10,17 @@ const routes = {
   '/account':   renderAccount
 };
 
+// /games/<n> is the games view showing page n (the view reads n from the URL).
+function routeFor(path) {
+  return routes[path] || (/^\/games\/\d+\/?$/.test(path) ? routes['/games'] : undefined);
+}
+
+// The shell's static canonical points at '/', so ad scripts see every route as the homepage.
+function syncCanonical() {
+  const link = document.querySelector('link[rel="canonical"]');
+  if (link) link.href = location.origin + location.pathname;
+}
+
 // Fire a unique daily visit event (once per device per day)
 (function() {
   if (typeof gtag !== 'function') return;
@@ -24,6 +35,7 @@ const routes = {
 
 function navigate(path) {
   history.pushState({}, '', path);
+  syncCanonical();
   const routeKey = path.split('?')[0];
 
   if (routeKey === '/chatroom' && window.NexoraCircleNotifications) {
@@ -37,7 +49,7 @@ function navigate(path) {
     });
   }
 
-  const renderFn = routes[routeKey];
+  const renderFn = routeFor(routeKey);
   if (renderFn) {
     renderFn();
   } else {
@@ -74,7 +86,8 @@ window.onpopstate = () => {
   }
 
   const path = location.pathname;
-  (routes[path] || renderHome)();
+  syncCanonical();
+  (routeFor(path) || renderHome)();
 };
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -85,10 +98,12 @@ if (redirectRoute) {
   const remainingParams = urlParams.toString();
   const newUrl = redirectRoute + (remainingParams ? '?' + remainingParams : '');
   window.history.replaceState({}, '', newUrl);
-  (routes[redirectRoute] || renderHome)();
+  syncCanonical();
+  (routeFor(redirectRoute) || renderHome)();
 } else {
   const initialPath = location.pathname;
-  (routes[initialPath] || renderHome)();
+  syncCanonical();
+  (routeFor(initialPath) || renderHome)();
 }
 
 function renderHome()        { loadView('home.html'); }

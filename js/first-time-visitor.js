@@ -7,6 +7,9 @@
   const FAVICON_KEY = 'settings.faviconData';
   const ABOUT_KEY = 'settings.aboutBlank';
   const COOKIE_CONSENT_KEY = 'nexora_cookieConsent';
+  const ACCOUNT_PROMPT_SKIP_KEY = 'nexora.skippedAccountPrompt';
+  const ACCOUNT_PROMPT_SHOWN_KEY = 'nexora.accountPromptShown';
+  const ACCOUNT_PROMPT_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
   const COOKIE_NAME = 'nexora_disguise';
   const COOKIE_FAV = 'nexora_favicon';
   const COOKIE_MAX_DAYS = 365;
@@ -804,7 +807,7 @@
 
       // Skip
       card.querySelector('#ftm-acct-skip').addEventListener('click', () => {
-        try { localStorage.setItem('nexora.skippedAccountPrompt', Date.now().toString()); } catch(e) {}
+        try { localStorage.setItem(ACCOUNT_PROMPT_SKIP_KEY, Date.now().toString()); } catch(e) {}
         fadeOutOverlay(overlay, () => {
           if (isAfterSetup) handlePostSetupAboutBlank();
         });
@@ -911,9 +914,20 @@
       showWelcomeChoice();
     } else if (needsCookieReconsent()) {
       showCookieReconsent();
-    } else {
+    } else if (shouldShowAccountPrompt()) {
+      try { sessionStorage.setItem(ACCOUNT_PROMPT_SHOWN_KEY, '1'); } catch (e) {}
       showAccountPromptModal(false);
     }
+  }
+
+  // Show the prompt at most once per browser session, and not again for a week after it was skipped.
+  function shouldShowAccountPrompt() {
+    try {
+      if (sessionStorage.getItem(ACCOUNT_PROMPT_SHOWN_KEY)) return false;
+      const skipped = parseInt(localStorage.getItem(ACCOUNT_PROMPT_SKIP_KEY), 10);
+      if (skipped && Date.now() - skipped < ACCOUNT_PROMPT_COOLDOWN_MS) return false;
+    } catch (e) {}
+    return true;
   }
 
   if (document.readyState === 'loading') {

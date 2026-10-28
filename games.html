@@ -19,7 +19,7 @@
 
   <meta name="referrer" content="no-referrer-when-downgrade" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="css/games.css" />
+  <link rel="stylesheet" href="/css/games.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
   <style>
@@ -45,8 +45,8 @@
       opacity: 0.8;
     }
   </style>
-  <script src="config.js"></script>
-  <script src="js/mouse-tracking.js"></script>
+  <script src="/config.js"></script>
+  <script src="/js/mouse-tracking.js"></script>
 
   <style>
     /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -551,6 +551,10 @@
       white-space: nowrap;
       letter-spacing: 0.3px;
     }
+    body.games-paged #gamesHero,
+    body.games-paged #continuePlayingSection,
+    body.games-paged #scrollableSections,
+    body.games-paged #yourFavoritesSection { display: none !important; }
   </style>
   <script src="/js/taboola.js?v=4"></script>
 </head>
@@ -732,7 +736,15 @@
     const STATS_TIMESTAMP_KEY = 'nexora_statsTimestamp';
     const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes â€” view counts don't need to be fresher
     
-    let currentPage = 1;
+    function pageFromPath() {
+      const m = location.pathname.match(/^\/games\/(\d+)\/?$/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+    function isGamesPath() {
+      return /^\/games(\/\d+)?\/?$/.test(location.pathname);
+    }
+
+    let currentPage = Math.max(1, pageFromPath() || 1);
     let allGames = [];
     let filteredGames = [];
     let currentFilter = 'all';
@@ -1105,7 +1117,7 @@
     };
     
     // load games
-    const resp  = await fetch('game-info.json');
+    const resp  = await fetch('/game-info.json');
     allGames = await resp.json();
     sessionStorage.setItem("gamesList", JSON.stringify(allGames));
     FavoritesManager.updateCount();
@@ -1297,7 +1309,7 @@
         if (typeof navigate === 'function') {
           navigate('/loader');
         } else {
-          location.href = 'gameloader.html';
+          location.href = '/gameloader.html';
         }
       };
       
@@ -1507,7 +1519,7 @@
           RecentlyPlayedManager.add(game.title);
           if (window.GameStateManager) window.GameStateManager.setAutoplay(false);
           if (typeof navigate === 'function') navigate('/loader');
-          else location.href = 'gameloader.html';
+          else location.href = '/gameloader.html';
         };
       }
 
@@ -1677,17 +1689,43 @@
       return document.getElementById('searchInput')?.value || '';
     }
 
-    function goToPage(page, totalPages) {
-      const nextPage = Math.max(1, Math.min(page, Math.max(totalPages, 1)));
-      if (nextPage === currentPage) return;
-      currentPage = nextPage;
+    // Search, tag and favorites filters make the list differ from plain /games/<n>.
+    function filtersActive(filter) {
+      return !!(filter || '').trim() || activeTags.size > 0 || currentFilter !== 'all';
+    }
 
+    function scrollGamesToTop() {
       const appEl = document.getElementById('app');
       if (appEl && typeof appEl.scrollTo === 'function') {
         appEl.scrollTo({ top: 0, behavior: 'smooth' });
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
+    // Keep the URL honest when a filter or clamping changes which page is shown.
+    function syncUrlToPage(filter) {
+      if (!isGamesPath()) return;
+      const urlPage = pageFromPath();
+      if (filtersActive(filter)) {
+        if (urlPage !== null) history.replaceState(history.state, '', '/games');
+        return;
+      }
+      if (urlPage === currentPage || (urlPage === null && currentPage === 1)) return;
+      history.replaceState(history.state, '', currentPage === 1 ? '/games' : '/games/' + currentPage);
+    }
+
+    function goToPage(page, totalPages) {
+      const nextPage = Math.max(1, Math.min(page, Math.max(totalPages, 1)));
+      if (nextPage === currentPage) return;
+
+      // Plain list: load /games/<n> as a real page so Taboola serves that page fresh ads.
+      if (!filtersActive(getSearchValue())) {
+        window.location.assign('/games/' + nextPage);
+        return;
+      }
+
+      currentPage = nextPage;
+      scrollGamesToTop();
       initGames(getSearchValue());
     }
 
@@ -1802,6 +1840,7 @@
 
       // Hide hero, sections & continue-playing on pages beyond the first
       const isFirstPage = currentPage === 1 && !filter.trim() && activeTags.size === 0;
+      document.body.classList.toggle('games-paged', !isFirstPage);
       const _heroEl = document.getElementById('gamesHero');
       const _continueEl = document.getElementById('continuePlayingSection');
       const _scrollSections = document.getElementById('scrollableSections');
@@ -1903,7 +1942,7 @@
           } else {
             // fallback: try location change if navigate not defined
             try { 
-              location.href = 'gameloader.html'; 
+              location.href = '/gameloader.html'; 
             } catch (e) {
               console.error('Navigation failed:', e);
             }
@@ -2006,6 +2045,8 @@
         noCard.textContent = `No results for "${filter}"`;
         grid.appendChild(noCard);
       }
+
+      syncUrlToPage(filter);
     }
 
     // wire input (trimmed) with debounce
@@ -2047,6 +2088,8 @@
     });
 
     // initial render
+    registerCleanup(() => document.body.classList.remove('games-paged'));
+
     initGames('');
     
     // Continue Playing feature
@@ -2082,7 +2125,7 @@
           if (typeof navigate === 'function') {
             navigate('/loader');
           } else {
-            location.href = 'gameloader.html';
+            location.href = '/gameloader.html';
           }
         };
         
