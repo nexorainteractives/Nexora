@@ -292,13 +292,15 @@
     }
 
   </style>
-  <script src="/js/taboola.js?v=2"></script>
+  <script src="/js/taboola.js?v=4"></script>
 </head>
 <body>
   <div class="loader-page">
     <div class="content-wrapper">
       <!-- Game Loader Content -->
       <div class="loader-wrapper">
+
+        <div id="taboola-game-top" style="margin: 0 auto 16px; max-width: 1200px; width: 100%;"></div>
 
         <div id="gameContainer"></div>
 
@@ -362,6 +364,24 @@
           </div>
         </footer>
         
+        <div id="taboola-game-bottom" style="margin: 20px auto 0; max-width: 1200px; width: 100%;"></div>
+        <script>
+          window._taboola = window._taboola || [];
+          _taboola.push({
+            mode: 'thumbs-feed-01-b-delta',
+            container: 'taboola-game-top',
+            placement: 'Game Top',
+            target_type: 'mix'
+          });
+          _taboola.push({
+            mode: 'thumbs-feed-01-a-delta',
+            container: 'taboola-game-bottom',
+            placement: 'Game Bottom',
+            target_type: 'mix'
+          });
+          _taboola.push({ flush: true });
+        </script>
+
         <!-- Report Section (above About) -->
         <div class="game-report-section" id="gameReportSection">
           <span class="game-report-label">
