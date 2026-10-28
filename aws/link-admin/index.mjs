@@ -1,6 +1,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, ScanCommand, PutCommand, UpdateCommand, DeleteCommand, GetCommand, BatchWriteCommand } from '@aws-sdk/lib-dynamodb';
 import { randomUUID } from 'crypto';
+import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TABLE = process.env.LINKS_TABLE || 'nexora-linkfinder';
@@ -347,6 +348,57 @@ async function deleteLinkItem(body) {
   return { deleted: linkId };
 }
 
+const bedrock = new BedrockRuntimeClient({ region: process.env.BEDROCK_REGION || 'us-east-2' });
+// Nova Micro is Amazon's cheapest Bedrock text model.
+const PARSE_MODEL_ID = process.env.PARSE_MODEL_ID || 'us.amazon.nova-micro-v1:0';
+const PARSE_TEXT_LIMIT = 8000;
+
+// Turns a pasted filter-checker report into the list of blockers the site gets through.
+async function parseBlockers(body) {
+  const rawText = String(body.text || '');
+  if (!rawText.trim()) throw new Error('text is required');
+  // Reduce each report line to "Filter: allowed|blocked|unknown" so categories and icons don't confuse the model.
+  const text = rawText
+    .slice(0, PARSE_TEXT_LIMIT)
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .split('\n')
+    .map(line => {
+      const m = line.match(/\*\*(.+?)\*\*(.*)/);
+      if (!m) return null;
+      const name = m[1].replace(/[^\p{L}\p{N}\s.+-]/gu, '').trim();
+      if (!name) return null;
+      const status = m[2].includes('✅') ? 'allowed' : m[2].includes('❌') ? 'blocked' : 'unknown';
+      return `${name}: ${status}`;
+    })
+    .filter(Boolean)
+    .join('\n');
+  if (!text) throw new Error('No filter results found in the pasted text');
+
+  const system = [
+    'You match filter names to ids and list the ones marked "allowed".',
+    'Input lines look like "Name: allowed", "Name: blocked" or "Name: unknown".',
+    'Valid ids: ' + KNOWN_BLOCKERS.join(', ') + '.',
+    'Map each name to its id (e.g. "DNSFilter" -> "dns filter", "Cisco Umbrella" -> "cisco umbrella"). Skip names that match no id.',
+    'Reply with only JSON, no prose: {"allowed":["id", ...]} containing only the ids whose line says allowed.',
+  ].join('\n');
+
+  const result = await bedrock.send(new ConverseCommand({
+    modelId: PARSE_MODEL_ID,
+    system: [{ text: system }],
+    messages: [{ role: 'user', content: [{ text }] }],
+    inferenceConfig: { maxTokens: 300, temperature: 0 },
+  }));
+  const out = (result.output?.message?.content || []).map(c => c.text || '').join('');
+  const match = out.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error('Could not read the AI response');
+  let parsed;
+  try { parsed = JSON.parse(match[0]); } catch { throw new Error('Could not read the AI response'); }
+  const blockers = [...new Set((Array.isArray(parsed.allowed) ? parsed.allowed : [])
+    .map(v => String(v).toLowerCase().trim())
+    .filter(v => KNOWN_BLOCKERS.includes(v)))];
+  return { blockers };
+}
+
 export async function handler(event) {
   const origin = readHeader(event, 'Origin') || readHeader(event, 'origin');
   const method = event.requestContext?.http?.method || event.httpMethod || 'GET';
@@ -365,6 +417,7 @@ export async function handler(event) {
       case 'GET':
         return respond(200, await listLinks(), origin);
       case 'POST':
+        if (body.action === 'parseBlockers') return respond(200, await parseBlockers(body), origin);
         return respond(201, await addLinks(body, auth.username), origin);
       case 'PUT':
         return respond(200, await updateLink(body), origin);
