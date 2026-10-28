@@ -634,6 +634,8 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
   buildBlockerGrid(editBlockersGrid);
   buildBlockerGrid(addBlockersGrid);
 
+  var overwriteNext = false;
+
   // Adds a "paste checker results" box above a blocker grid. Pasting reads the report with the AI,
   // ticks the filters the site gets through, then calls onParsed(domain) so the caller can save.
   function attachBlockerParser(grid, onParsed) {
@@ -674,6 +676,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     if (!newUrl.value.trim() && domain) newUrl.value = domain;
     var urls = (newUrl.value || '').split(/[\s,;]+/).filter(Boolean);
     if (urls.length === 1) {
+      overwriteNext = true;
       addBtn.click();
     } else {
       msg.textContent += urls.length ? ' Blockers only apply to a single URL, so nothing was saved.' : ' Add a URL, then press Add.';
@@ -948,6 +951,8 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
   filterInput.addEventListener('input', renderLinks);
 
   addBtn.addEventListener('click', function () {
+    var overwrite = overwriteNext;
+    overwriteNext = false;
     var raw = (newUrl.value || '').trim();
     addStatus.className = 'status';
     if (!raw) { addStatus.textContent = 'Paste at least one URL.'; addStatus.classList.add('err'); return; }
@@ -956,18 +961,20 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     addBtn.disabled = true;
     addBtn.textContent = 'Adding...';
     addStatus.textContent = 'Saving ' + urls.length + ' URL' + (urls.length === 1 ? '' : 's') + '...';
-    adminFetch('POST', { urls: urls, blockers: getCheckedBlockers(addBlockersGrid) })
+    adminFetch('POST', { urls: urls, blockers: getCheckedBlockers(addBlockersGrid), overwriteBlockers: overwrite })
       .then(function (data) {
         var added = Number(data.addedCount || (data.added && data.added.length) || 0);
+        var updatedCount = Number(data.updatedCount || 0);
         var dupes = Number(data.duplicateCount || (data.duplicates && data.duplicates.length) || 0);
         var bad = Number(data.invalidCount || (data.invalid && data.invalid.length) || 0);
         var parts = [];
         if (added) parts.push('Added ' + added);
+        if (updatedCount) parts.push('Updated blockers on ' + updatedCount + ' existing link' + (updatedCount === 1 ? '' : 's'));
         if (dupes) parts.push(dupes + ' duplicate' + (dupes === 1 ? '' : 's') + ' skipped');
         if (bad) parts.push(bad + ' invalid');
         addStatus.textContent = parts.join(', ') || 'Nothing to add.';
-        addStatus.classList.add(added > 0 && bad === 0 ? 'ok' : (added > 0 ? 'ok' : 'err'));
-        if (added > 0) { newUrl.value = ''; setCheckedBlockers(addBlockersGrid, []); }
+        addStatus.classList.add(added + updatedCount > 0 ? 'ok' : 'err');
+        if (added + updatedCount > 0) { newUrl.value = ''; setCheckedBlockers(addBlockersGrid, []); }
         loadLinks();
       })
       .catch(function (err) {

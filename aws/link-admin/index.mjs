@@ -200,6 +200,24 @@ function buildLinkItem(url, adminUsername, overrides) {
   return item;
 }
 
+async function findLinkIdByUrl(url) {
+  let lastKey;
+  do {
+    const params = {
+      TableName: TABLE,
+      ProjectionExpression: 'linkId',
+      FilterExpression: '#u = :u',
+      ExpressionAttributeNames: { '#u': 'url' },
+      ExpressionAttributeValues: { ':u': url },
+    };
+    if (lastKey) params.ExclusiveStartKey = lastKey;
+    const out = await ddb.send(new ScanCommand(params));
+    if (out.Items && out.Items.length) return out.Items[0].linkId;
+    lastKey = out.LastEvaluatedKey;
+  } while (lastKey);
+  return null;
+}
+
 async function addLinks(body, adminUsername) {
   const rawInputs = Array.isArray(body.urls) && body.urls.length
     ? body.urls
@@ -230,10 +248,24 @@ async function addLinks(body, adminUsername) {
     blockers: body.blockers,
   };
   const overridesActive = rawInputs.length === 1 && (overrides.name || overrides.hostingType || overrides.strictness !== undefined || overrides.blockers);
+  // Auto-filled blockers replace the blockers on an existing link instead of being skipped as a duplicate.
+  const overwriteExisting = body.overwriteBlockers === true && rawInputs.length === 1 && Array.isArray(body.blockers);
+  const updated = [];
 
   for (const { url } of candidates) {
     if (existingUrls.has(url)) {
-      duplicates.push({ url, reason: 'already exists' });
+      const linkId = overwriteExisting ? await findLinkIdByUrl(url) : null;
+      if (linkId) {
+        await ddb.send(new UpdateCommand({
+          TableName: TABLE,
+          Key: { linkId },
+          UpdateExpression: 'SET blockers = :bl, lastChecked = :lc',
+          ExpressionAttributeValues: { ':bl': coerceBlockers(body.blockers), ':lc': new Date().toISOString() },
+        }));
+        updated.push({ url, linkId });
+      } else {
+        duplicates.push({ url, reason: 'already exists' });
+      }
       continue;
     }
     const item = buildLinkItem(url, adminUsername, overridesActive ? overrides : null);
@@ -253,6 +285,8 @@ async function addLinks(body, adminUsername) {
     total: rawInputs.length,
     added,
     addedCount: added.length,
+    updated,
+    updatedCount: updated.length,
     duplicates,
     duplicateCount: duplicates.length,
     invalid,
