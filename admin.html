@@ -403,16 +403,6 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
   resize: vertical;
 }
 .blocker-parser textarea:focus { border-color: var(--accent); }
-.blocker-parser button {
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: none;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: #1a0d05;
-  font-weight: 700;
-  font-size: 13px;
-}
-.blocker-parser button:disabled { opacity: 0.6; cursor: not-allowed; }
 .blocker-parser .status { margin-top: 0; }
 
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -479,7 +469,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
             <textarea id="new-url" rows="2" placeholder="link.com&#10;https://another.com&#10;third.b-cdn.net" autocomplete="off" spellcheck="false"></textarea>
             <button id="add-btn" type="button">Add</button>
           </div>
-          <p class="field-hint">Blockers this bypasses (optional, only applied when adding a single URL — paste checker results to auto-fill, or leave blank)</p>
+          <p class="field-hint">Blockers this bypasses: paste the checker results below and the link is added automatically (or tick them manually and press Add)</p>
           <div id="add-blockers-grid" class="blocker-grid"></div>
           <p id="add-status" class="status"></p>
         </div>
@@ -644,45 +634,54 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
   buildBlockerGrid(editBlockersGrid);
   buildBlockerGrid(addBlockersGrid);
 
-  // Adds a "paste checker results" box above a blocker grid; the AI ticks the filters the site gets through.
-  function attachBlockerParser(grid, onDomain) {
+  // Adds a "paste checker results" box above a blocker grid. Pasting reads the report with the AI,
+  // ticks the filters the site gets through, then calls onParsed(domain) so the caller can save.
+  function attachBlockerParser(grid, onParsed) {
     if (!grid) return;
     var wrap = document.createElement('div');
     wrap.className = 'blocker-parser';
     var ta = document.createElement('textarea');
     ta.rows = 3;
-    ta.placeholder = 'Paste filter checker results here to auto-select blockers';
+    ta.placeholder = 'Paste filter checker results here: blockers are selected and saved automatically';
     ta.spellcheck = false;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = 'Auto-fill blockers';
     var msg = document.createElement('span');
     msg.className = 'status';
     wrap.appendChild(ta);
-    wrap.appendChild(btn);
     wrap.appendChild(msg);
     grid.parentNode.insertBefore(wrap, grid);
 
-    btn.addEventListener('click', function () {
+    var busy = false;
+    function run() {
       var text = ta.value.trim();
-      if (!text) { msg.textContent = 'Paste the results first.'; return; }
-      btn.disabled = true;
+      if (!text || busy) return;
+      busy = true;
+      ta.disabled = true;
       msg.textContent = 'Reading results...';
       adminFetch('POST', { action: 'parseBlockers', text: text }).then(function (data) {
         setCheckedBlockers(grid, data.blockers);
         var m = text.match(/Results for\s+(\S+)/i);
-        if (m && onDomain) onDomain(m[1]);
         msg.textContent = data.blockers.length ? 'Selected ' + data.blockers.length + ' blocker' + (data.blockers.length === 1 ? '' : 's') + '.' : 'No bypassed blockers found.';
+        ta.value = '';
+        if (data.blockers.length && onParsed) onParsed(m ? m[1] : '', msg);
       }).catch(function (err) {
         msg.textContent = err && err.message === 'Forbidden' ? '' : 'Failed: ' + (err && err.message ? err.message : 'error');
-      }).finally(function () { btn.disabled = false; });
-    });
+      }).finally(function () { busy = false; ta.disabled = false; });
+    }
+    ta.addEventListener('paste', function () { setTimeout(run, 0); });
   }
 
-  attachBlockerParser(addBlockersGrid, function (domain) {
-    if (!newUrl.value.trim()) newUrl.value = domain;
+  attachBlockerParser(addBlockersGrid, function (domain, msg) {
+    if (!newUrl.value.trim() && domain) newUrl.value = domain;
+    var urls = (newUrl.value || '').split(/[\s,;]+/).filter(Boolean);
+    if (urls.length === 1) {
+      addBtn.click();
+    } else {
+      msg.textContent += urls.length ? ' Blockers only apply to a single URL, so nothing was saved.' : ' Add a URL, then press Add.';
+    }
   });
-  attachBlockerParser(editBlockersGrid);
+  attachBlockerParser(editBlockersGrid, function () {
+    if (editingId) editSave.click();
+  });
 
   function readCreds() {
     try {

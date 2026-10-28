@@ -353,39 +353,63 @@ const bedrock = new BedrockRuntimeClient({ region: process.env.BEDROCK_REGION ||
 const PARSE_MODEL_ID = process.env.PARSE_MODEL_ID || 'us.amazon.nova-micro-v1:0';
 const PARSE_TEXT_LIMIT = 8000;
 
+// Reduce each report line to "Filter: allowed|blocked|unknown" so categories and icons don't confuse the model.
+// Works for the Discord markdown form and for plain text pasted with emoji or :shortcodes:.
+function condenseReport(rawText) {
+  const ALLOWED_RE = /✅|✔|☑|:white_check_mark:|:heavy_check_mark:|:ballot_box_with_check:/;
+  const BLOCKED_RE = /❌|✖|:x:|:negative_squared_cross_mark:/;
+  const lines = [];
+  for (const rawLine of rawText.slice(0, PARSE_TEXT_LIMIT).split(/\r?\n/)) {
+    let line = rawLine
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/[*_`]/g, '')
+      .trim();
+    if (!line || /^results for\b/i.test(line) || /^all checkers\b/i.test(line)) continue;
+    line = line.replace(/^(?::[a-z0-9_+-]+:|[^\p{L}\p{N}(])+\s*/u, '');
+    const m = line.match(/^(\p{L}[\p{L}\p{N} .+-]*?)\s*(?:\(|`|:[a-z0-9_+-]+:|[^\p{L}\p{N}\s.+()-]|\bError\b|\bLoading\b|$)/u);
+    if (!m || !m[1].trim()) continue;
+    const name = m[1].trim();
+    const rest = line.slice(name.length);
+    const status = ALLOWED_RE.test(rest) ? 'allowed' : BLOCKED_RE.test(rest) ? 'blocked' : 'unknown';
+    lines.push({ name, status });
+  }
+  return lines;
+}
+
 // Turns a pasted filter-checker report into the list of blockers the site gets through.
 async function parseBlockers(body) {
   const rawText = String(body.text || '');
   if (!rawText.trim()) throw new Error('text is required');
-  // Reduce each report line to "Filter: allowed|blocked|unknown" so categories and icons don't confuse the model.
-  const text = rawText
-    .slice(0, PARSE_TEXT_LIMIT)
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .split('\n')
-    .map(line => {
-      const m = line.match(/\*\*(.+?)\*\*(.*)/);
-      if (!m) return null;
-      const name = m[1].replace(/[^\p{L}\p{N}\s.+-]/gu, '').trim();
-      if (!name) return null;
-      const status = m[2].includes('✅') ? 'allowed' : m[2].includes('❌') ? 'blocked' : 'unknown';
-      return `${name}: ${status}`;
-    })
-    .filter(Boolean)
-    .join('\n');
-  if (!text) throw new Error('No filter results found in the pasted text');
+  const entries = condenseReport(rawText);
+  if (!entries.length) throw new Error('No filter results found in the pasted text');
+  if (entries.every(e => e.status === 'unknown')) throw new Error('No ✅ or ❌ icons found in the pasted text');
+  const text = entries.map(e => `${e.name}: ${e.status}`).join('\n');
+
+  // Exact name matches are resolved directly; the model only handles names it can't match (aliases, typos).
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const idByName = new Map(KNOWN_BLOCKERS.map(id => [norm(id), id]));
+  const found = new Set();
+  const unmatched = [];
+  for (const e of entries) {
+    const id = idByName.get(norm(e.name));
+    if (id) { if (e.status === 'allowed') found.add(id); }
+    else if (e.status === 'allowed') unmatched.push(e);
+  }
+  if (!unmatched.length) return { blockers: [...found] };
+
+  const aiText = unmatched.map(e => `${e.name}: ${e.status}`).join('\n');
 
   const system = [
-    'You match filter names to ids and list the ones marked "allowed".',
-    'Input lines look like "Name: allowed", "Name: blocked" or "Name: unknown".',
+    'You match filter names to ids. Input lines look like "Name: allowed".',
     'Valid ids: ' + KNOWN_BLOCKERS.join(', ') + '.',
-    'Map each name to its id (e.g. "DNSFilter" -> "dns filter", "Cisco Umbrella" -> "cisco umbrella"). Skip names that match no id.',
-    'Reply with only JSON, no prose: {"allowed":["id", ...]} containing only the ids whose line says allowed.',
+    'Map each name to its id only if it clearly refers to one of them (e.g. "DNS Filter" -> "dns filter"). Skip names that match no id.',
+    'Reply with only JSON, no prose: {"allowed":["id", ...]}',
   ].join('\n');
 
   const result = await bedrock.send(new ConverseCommand({
     modelId: PARSE_MODEL_ID,
     system: [{ text: system }],
-    messages: [{ role: 'user', content: [{ text }] }],
+    messages: [{ role: 'user', content: [{ text: aiText }] }],
     inferenceConfig: { maxTokens: 300, temperature: 0 },
   }));
   const out = (result.output?.message?.content || []).map(c => c.text || '').join('');
@@ -393,10 +417,10 @@ async function parseBlockers(body) {
   if (!match) throw new Error('Could not read the AI response');
   let parsed;
   try { parsed = JSON.parse(match[0]); } catch { throw new Error('Could not read the AI response'); }
-  const blockers = [...new Set((Array.isArray(parsed.allowed) ? parsed.allowed : [])
+  const aiIds = (Array.isArray(parsed.allowed) ? parsed.allowed : [])
     .map(v => String(v).toLowerCase().trim())
-    .filter(v => KNOWN_BLOCKERS.includes(v)))];
-  return { blockers };
+    .filter(v => KNOWN_BLOCKERS.includes(v));
+  return { blockers: [...new Set([...found, ...aiIds])] };
 }
 
 export async function handler(event) {
