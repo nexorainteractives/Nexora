@@ -1309,7 +1309,7 @@
         if (typeof navigate === 'function') {
           navigate('/loader');
         } else {
-          location.href = '/gameloader.html';
+          location.href = '/loader';
         }
       };
       
@@ -1519,7 +1519,7 @@
           RecentlyPlayedManager.add(game.title);
           if (window.GameStateManager) window.GameStateManager.setAutoplay(false);
           if (typeof navigate === 'function') navigate('/loader');
-          else location.href = '/gameloader.html';
+          else location.href = '/loader';
         };
       }
 
@@ -1942,7 +1942,7 @@
           } else {
             // fallback: try location change if navigate not defined
             try { 
-              location.href = '/gameloader.html'; 
+              location.href = '/loader'; 
             } catch (e) {
               console.error('Navigation failed:', e);
             }
@@ -2125,7 +2125,7 @@
           if (typeof navigate === 'function') {
             navigate('/loader');
           } else {
-            location.href = '/gameloader.html';
+            location.href = '/loader';
           }
         };
         

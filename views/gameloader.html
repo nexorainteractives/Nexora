@@ -760,8 +760,8 @@
       console.log('initLoader called, currentGame:', currentGame);
       
       if (!currentGame) {
-        console.error('No game data found in sessionStorage, redirecting to games.html');
-        location.href = "games.html";
+        console.error('No game data found in sessionStorage, redirecting to /games');
+        location.href = "/games";
         return;
       }
 
@@ -814,7 +814,7 @@
                 if (typeof navigate === 'function') {
                   navigate('/games');
                 } else {
-                  location.href = 'games.html';
+                  location.href = '/games';
                 }
               };
               tagsRow.appendChild(chip);
@@ -1286,7 +1286,7 @@
           if (window.GameStateManager) window.GameStateManager.setAutoplay(false);
           sessionStorage.setItem("currentGame", newGameData);
           if (typeof navigate === 'function') navigate('/loader');
-          else location.href = 'gameloader.html';
+          else location.href = '/loader';
         };
       }
       
