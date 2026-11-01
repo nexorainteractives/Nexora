@@ -61,7 +61,6 @@
   const disguiseTitle = document.getElementById('disguise-title');
   const disguiseSub = document.getElementById('disguise-sub');
   let faviconPreview = document.getElementById('disguise-favicon-preview');
-  const disguiseLockedNote = document.getElementById('disguise-locked-note');
   const downloadBtn = root.querySelector('#downloadCookie');
   const uploadBtn = root.querySelector('#uploadCookie');
   const panicKeyInput = root.querySelector('#panicKeyInput');
@@ -809,42 +808,61 @@
     try { localStorage.setItem(ABOUT_KEY, JSON.stringify(!!enabled)); } catch (e) {}
     if (emitEvent) document.dispatchEvent(new CustomEvent('settings:aboutBlankToggled', { detail: { enabled: !!enabled } }));
 
-    // Don't lock disguise when running inside an about:blank iframe
-    var inAboutBlank = window.__nexoraIsAboutBlank || false;
-
-    if (!!enabled) {
-      if (!inAboutBlank) {
-        if (disguiseSelect) disguiseSelect.classList.add('locked');
-        if (disguiseLockedNote) { disguiseLockedNote.style.display = 'block'; disguiseLockedNote.setAttribute('aria-hidden', 'false'); }
-      }
-      if (autoCloakStatus) { autoCloakStatus.style.display = 'block'; }
-    } else {
-      if (disguiseSelect) disguiseSelect.classList.remove('locked');
-      if (disguiseLockedNote) { disguiseLockedNote.style.display = 'none'; disguiseLockedNote.setAttribute('aria-hidden', 'true'); }
-      if (autoCloakStatus) { autoCloakStatus.style.display = 'none'; }
-    }
-
-
-    try {
-      if (!enabled) {
-
-        if (window._aboutWin && !window._aboutWin.closed) {
-          try { 
-            window._aboutWin.close();
-
-            if (window.opener) {
-              window.location.href = window.location.origin;
-            }
-          } catch (e) {}
-        }
-        window._aboutWin = null;
-      }
-    } catch (e) {
-    }
+    if (autoCloakStatus) { autoCloakStatus.style.display = enabled ? 'block' : 'none'; }
   }
   if (aboutToggle) {
     aboutToggle.addEventListener('click', () => setAboutState(!aboutInput.checked));
     aboutToggle.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setAboutState(!aboutInput.checked); }});
+  }
+
+  // Hands the current view + scroll position to the cloaked tab so it resumes where the user was.
+  const CLOAK_RESUME_KEY = 'nexora.cloakResume';
+  const openAboutBlankBtn = root.querySelector('#openAboutBlankBtn');
+
+  function currentScrollTop() {
+    const scroller = document.getElementById('app');
+    return Math.max(scroller ? scroller.scrollTop : 0, window.scrollY || 0);
+  }
+
+  function restoreCloakResume() {
+    if (!window.__nexoraIsAboutBlank) return;
+    let resume = null;
+    try {
+      resume = JSON.parse(localStorage.getItem(CLOAK_RESUME_KEY) || 'null');
+      localStorage.removeItem(CLOAK_RESUME_KEY);
+    } catch (e) {}
+    if (!resume || resume.path !== location.pathname || Date.now() - resume.ts > 60000 || !resume.top) return;
+    const scroller = document.getElementById('app');
+    const deadline = Date.now() + 1500;
+    // Styles may still be loading, so keep applying until the page is tall enough.
+    (function apply() {
+      if (scroller) scroller.scrollTop = resume.top;
+      window.scrollTo(0, resume.top);
+      const reached = Math.abs(currentScrollTop() - resume.top) < 2;
+      if (!reached && Date.now() < deadline) requestAnimationFrame(apply);
+    })();
+  }
+
+  if (openAboutBlankBtn) {
+    if (window.__nexoraIsAboutBlank) {
+      openAboutBlankBtn.disabled = true;
+      openAboutBlankBtn.querySelector('span').textContent = 'Already Cloaked';
+      const desc = root.querySelector('#openAboutBlankDesc');
+      if (desc) desc.textContent = 'You are already in a cloaked about:blank tab.';
+    } else {
+      openAboutBlankBtn.addEventListener('click', () => {
+        if (!window.NexoraBoot || typeof window.NexoraBoot.openCloakedTab !== 'function') return;
+        const activeTab = tabs.find(t => t.classList.contains('active'));
+        const target = new URL(location.href);
+        target.searchParams.set('section', activeTab ? activeTab.dataset.target : 'cloaking');
+        try {
+          localStorage.setItem(CLOAK_RESUME_KEY, JSON.stringify({ path: target.pathname, top: currentScrollTop(), ts: Date.now() }));
+        } catch (e) {}
+        if (!window.NexoraBoot.openCloakedTab(target.href)) {
+          try { localStorage.removeItem(CLOAK_RESUME_KEY); } catch (e) {}
+        }
+      });
+    }
   }
 
   if (disguiseSelect) {
@@ -1113,6 +1131,7 @@
   activate(getInitialSection());
   try { restoreSettingsUI(); } catch (e) {}
   initPanicButton();
+  restoreCloakResume();
 
   window.NexoraSettings = {
     applyTheme,
@@ -1202,30 +1221,6 @@
   }
 
   if (!window.openGameSimple) window.openGameSimple = openGameSimpleLocal;
-
-  document.addEventListener('settings:aboutBlankToggled', function (e) {
-    try {
-      const enabled = !!(e && e.detail && e.detail.enabled);
-
-      if (enabled) {
-        if (window._aboutWin && !window._aboutWin.closed) {
-          try { window._aboutWin.focus(); } catch (err) {}
-          return;
-        }
-
-        const openedBySettings = window._aboutWin && !window._aboutWin.closed;
-        if (!openedBySettings) {
-          const w = (typeof window.openGameSimple === 'function') ? window.openGameSimple() : openGameSimpleLocal();
-          if (w) window._aboutWin = w;
-        }
-      } else {
-        if (window._aboutWin && !window._aboutWin.closed) {
-          try { window._aboutWin.close(); } catch (err) {}
-        }
-        window._aboutWin = null;
-      }
-    } catch (err) {}
-  }, false);
 
   function openGame() {
     var win = window.open();
@@ -1383,8 +1378,8 @@
     visiblePanels.forEach(addTracking);
     console.log('[Mouse Tracking] Panels:', visiblePanels.length);
 
-    // Track mouse on policy/uptime/discord/partner blocks
-    const infoBlocks = root.querySelectorAll('.policy-block, .uptime-block, .discord-block, .partner-item');
+    // Track mouse on setting rows
+    const infoBlocks = root.querySelectorAll('.policy-block');
     infoBlocks.forEach(addTracking);
     console.log('[Mouse Tracking] Blocks:', infoBlocks.length);
 
@@ -1403,14 +1398,12 @@
         mutations.forEach((mutation) => {
           mutation.addedNodes.forEach((node) => {
             if (node.nodeType === 1) { // Element node
-              if (node.matches && (node.matches('.policy-block') || node.matches('.uptime-block') || 
-                  node.matches('.discord-block') || node.matches('.partner-item') ||
-                  node.matches('.performance-preset-btn'))) {
+              if (node.matches && (node.matches('.policy-block') || node.matches('.performance-preset-btn'))) {
                 addTracking(node);
               }
               // Check children too
               if (node.querySelectorAll) {
-                node.querySelectorAll('.policy-block, .uptime-block, .discord-block, .partner-item, .performance-preset-btn').forEach(addTracking);
+                node.querySelectorAll('.policy-block, .performance-preset-btn').forEach(addTracking);
               }
             }
           });

@@ -38,6 +38,18 @@
     "Khan Academy": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/khanacademy.ico"
   };
 
+  const DISGUISE_URLS = {
+    "Clever": "https://clever.com/",
+    "Google Classroom": "https://classroom.google.com/",
+    "Canvas": "https://canvas.instructure.com/",
+    "Google Drive": "https://drive.google.com/",
+    "Seesaw": "https://web.seesaw.me/",
+    "Edpuzzle": "https://edpuzzle.com/",
+    "Kahoot!": "https://kahoot.com/",
+    "Quizlet": "https://quizlet.com/",
+    "Khan Academy": "https://www.khanacademy.org/"
+  };
+
   const _isEdge = /Edg\//.test(navigator.userAgent);
 
   const PERFORMANCE_PRESETS = {
@@ -152,87 +164,72 @@
         return; // Let first-time visitor flow handle cloaking
       }
 
-      const aboutBlankEnabled = localStorage.getItem(ABOUT_KEY);
-      if (aboutBlankEnabled === 'true') {
-
-        const cookieDisguise = getCookie(COOKIE_NAME);
-        const savedDisguise = cookieDisguise || localStorage.getItem(DISGUISE_KEY) || '';
-
-        const win = window.open('about:blank', '_blank');
-        
-        // Check if popup was blocked
-        if (!win || win.closed || typeof win.closed === 'undefined') {
-          // Popup was blocked, show notification
-          if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', showPopupBlockedNotification);
-          } else {
-            showPopupBlockedNotification();
-          }
-          return;
-        }
-
-        if (win) {
-          try {
-            const doc = win.document;
-            const disguiseTitle = savedDisguise && CODE_LEVEL_TITLES[savedDisguise] ? CODE_LEVEL_TITLES[savedDisguise] : 'Loading...';
-            const disguiseFavicon = savedDisguise && FAVICON_MAP[savedDisguise] ? FAVICON_MAP[savedDisguise] : '';
-            
-            doc.open();
-            let htmlContent = `<!DOCTYPE html><html><head><title>${disguiseTitle}</title>`;
-            if (disguiseFavicon) {
-              htmlContent += `<link rel="icon" href="${disguiseFavicon}">`;
-            }
-            htmlContent += `<script>window.addEventListener('message',function(e){if(!e.data||e.data.type!=='nexora:faviconChange'||!e.data.href)return;var old=document.querySelectorAll('link[rel~="icon"]');for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);var l=document.createElement('link');l.rel='icon';l.href=e.data.href;document.head.appendChild(l);try{if(window.parent&&window.parent!==window)window.parent.postMessage(e.data,'*');}catch(x){}});<\/script>`;
-            htmlContent += '</head><body style="margin:0;padding:0;overflow:hidden;"></body></html>';
-            doc.write(htmlContent);
-            doc.close();
-
-            const iframe = doc.createElement('iframe');
-            iframe.style.width = '100%';
-            iframe.style.height = '100%';
-            iframe.style.border = 'none';
-            iframe.style.margin = '0';
-            iframe.style.padding = '0';
-            iframe.style.position = 'absolute';
-            iframe.style.top = '0';
-            iframe.style.left = '0';
-            iframe.src = window.location.href;
-            iframe.name = 'nexora-cloaked';
-            iframe.setAttribute('loading', 'eager');
-            iframe.setAttribute('referrerpolicy', 'no-referrer');
-            doc.body.appendChild(iframe);
-
-            if (!window.opener) {
-              window._aboutWin = win;
-            }
-
-            const DISGUISE_URLS = {
-              "Clever": "https://clever.com/",
-              "Google Classroom": "https://classroom.google.com/",
-              "Canvas": "https://canvas.instructure.com/",
-              "Google Drive": "https://drive.google.com/",
-              "Seesaw": "https://web.seesaw.me/",
-              "Edpuzzle": "https://edpuzzle.com/",
-              "Kahoot!": "https://kahoot.com/",
-              "Quizlet": "https://quizlet.com/",
-              "Khan Academy": "https://www.khanacademy.org/"
-            };
-
-            const redirectUrl = DISGUISE_URLS[savedDisguise] || 'https://classroom.google.com/';
-
-            setTimeout(() => {
-              window.location.replace(redirectUrl);
-            }, 100);
-
-          } catch (err) {
-
-            win.close();
-          }
-        }
+      if (localStorage.getItem(ABOUT_KEY) === 'true') {
+        openCloakedTab(window.location.href);
       }
     } catch (e) {
+    }
+  }
 
-      
+  // Opens an about:blank tab that frames targetUrl, then closes (or disguises) this tab.
+  function openCloakedTab(targetUrl) {
+    const savedDisguise = getCookie(COOKIE_NAME) || localStorage.getItem(DISGUISE_KEY) || '';
+    const win = window.open('about:blank', '_blank');
+
+    if (!win || win.closed || typeof win.closed === 'undefined') {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', showPopupBlockedNotification);
+      } else {
+        showPopupBlockedNotification();
+      }
+      return false;
+    }
+
+    try {
+      const doc = win.document;
+      const disguiseTitle = savedDisguise && CODE_LEVEL_TITLES[savedDisguise] ? CODE_LEVEL_TITLES[savedDisguise] : 'Loading...';
+      const disguiseFavicon = savedDisguise && FAVICON_MAP[savedDisguise] ? FAVICON_MAP[savedDisguise] : '';
+
+      doc.open();
+      let htmlContent = `<!DOCTYPE html><html><head><title>${disguiseTitle}</title>`;
+      if (disguiseFavicon) {
+        htmlContent += `<link rel="icon" href="${disguiseFavicon}">`;
+      }
+      htmlContent += `<script>window.addEventListener('message',function(e){if(!e.data||e.data.type!=='nexora:faviconChange'||!e.data.href)return;var old=document.querySelectorAll('link[rel~="icon"]');for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);var l=document.createElement('link');l.rel='icon';l.href=e.data.href;document.head.appendChild(l);try{if(window.parent&&window.parent!==window)window.parent.postMessage(e.data,'*');}catch(x){}});<\/script>`;
+      htmlContent += '</head><body style="margin:0;padding:0;overflow:hidden;"></body></html>';
+      doc.write(htmlContent);
+      doc.close();
+
+      const iframe = doc.createElement('iframe');
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.border = 'none';
+      iframe.style.margin = '0';
+      iframe.style.padding = '0';
+      iframe.style.position = 'absolute';
+      iframe.style.top = '0';
+      iframe.style.left = '0';
+      iframe.src = targetUrl;
+      iframe.name = 'nexora-cloaked';
+      iframe.setAttribute('loading', 'eager');
+      iframe.setAttribute('referrerpolicy', 'no-referrer');
+      doc.body.appendChild(iframe);
+
+      if (!window.opener) {
+        window._aboutWin = win;
+      }
+
+      const redirectUrl = DISGUISE_URLS[savedDisguise] || 'https://classroom.google.com/';
+
+      // Browsers only let scripts close tabs they opened, so fall back to the disguise site.
+      setTimeout(() => {
+        try { window.close(); } catch (e) {}
+        window.location.replace(redirectUrl);
+      }, 100);
+      return true;
+    } catch (err) {
+      win.close();
+      return false;
     }
   }
 
@@ -417,6 +414,7 @@
     applyPerformancePreferences,
     setCookie,
     isInAboutBlank: isInAboutBlankIframe,
+    openCloakedTab,
     syncDisguiseToParent
   };
 

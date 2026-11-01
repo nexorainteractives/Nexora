@@ -129,10 +129,7 @@
 .settings-root .theme-option:hover,
 .settings-root .policy-btn:hover,
 .settings-root .blank-link:hover,
-.settings-root .uptime-btn:hover,
-.settings-root .discord-btn:hover,
-.settings-root .policy-actions a:hover,
-.settings-root .discord-actions a:hover {
+.settings-root .policy-actions a:hover {
   transform: translateY(-4px) scale(1.02);
   box-shadow: 0 12px 30px color-mix(in srgb, var(--settings-accent-shadow) 60%, transparent);
 }
@@ -236,6 +233,33 @@
 }
 .settings-root .section h2 { margin:0; font-size:18px; color:var(--settings-accent); font-weight:600; }
 .settings-root .description { color:var(--settings-muted); font-size:14px; margin-top:4px; max-width:820px; }
+
+/* Every settings group: heading, description, then controls */
+.settings-root .group { display:flex; flex-direction:column; gap:10px; }
+.settings-root .group + .group {
+  margin-top:14px;
+  padding-top:22px;
+  border-top:1px solid rgba(255, 255, 255, 0.06);
+}
+.settings-root .group > .description { margin:0; }
+.settings-root .group > .theme-options,
+.settings-root .group > .performance-presets { margin-top:4px; }
+.settings-root .policy-list { display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+
+.settings-root .field { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.settings-root .field-label { color:var(--settings-muted); font-size:14px; }
+.settings-root .field-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.settings-root .field-input { width:100%; max-width:420px; }
+.settings-root .field-row .field-input { flex:1; min-width:220px; }
+
+.settings-root .status-note {
+  padding:12px 16px;
+  border-radius:12px;
+  background: color-mix(in srgb, var(--settings-accent) 8%, transparent);
+  border:1px solid color-mix(in srgb, var(--settings-accent) 25%, transparent);
+}
+.settings-root .status-note-title { margin:0; color:var(--settings-accent); font-weight:600; font-size:14px; }
+.settings-root .status-note-key { font-weight:600; color:var(--settings-accent); }
 
 .settings-root .theme-options { 
   display:flex; flex-direction:column; gap:12px; margin-top:8px;
@@ -441,9 +465,6 @@
 .performance-fast .theme-option::before,
 .performance-fast .panel::before,
 .performance-fast .policy-block::before,
-.performance-fast .uptime-block::before,
-.performance-fast .discord-block::before,
-.performance-fast .partner-item::before,
 .performance-fast .performance-preset-btn::before {
   display: none !important;
 }
@@ -466,9 +487,6 @@
 .performance-no-blur .settings-root .panel,
 .performance-no-blur .settings-root .subsection,
 .performance-no-blur .settings-root .policy-block,
-.performance-no-blur .settings-root .uptime-block,
-.performance-no-blur .settings-root .discord-block,
-.performance-no-blur .settings-root .partner-item,
 .performance-no-blur .settings-root .performance-preset-btn {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -478,8 +496,6 @@
 .performance-no-transforms .settings-root .theme-option:hover,
 .performance-no-transforms .settings-root .policy-btn:hover,
 .performance-no-transforms .settings-root .blank-link:hover,
-.performance-no-transforms .settings-root .uptime-btn:hover,
-.performance-no-transforms .settings-root .discord-btn:hover,
 .performance-no-transforms .settings-root .performance-preset-btn:hover {
   transform: none !important;
 }
@@ -488,9 +504,6 @@
 .performance-no-mouse-tracking .settings-root .theme-option::before,
 .performance-no-mouse-tracking .settings-root .panel::before,
 .performance-no-mouse-tracking .settings-root .policy-block::before,
-.performance-no-mouse-tracking .settings-root .uptime-block::before,
-.performance-no-mouse-tracking .settings-root .discord-block::before,
-.performance-no-mouse-tracking .settings-root .partner-item::before,
 .performance-no-mouse-tracking .settings-root .performance-preset-btn::before {
   display: none !important;
 }
@@ -623,10 +636,8 @@
   user-select: none;
 }
 
-.settings-root .policy-block,
-.settings-root .uptime-block,
-.settings-root .discord-block {
-  display:flex; gap:12px; align-items:flex-start; justify-content:space-between; 
+.settings-root .policy-block {
+  display:flex; gap:12px; align-items:center; justify-content:flex-start; 
   padding:16px; 
   border-radius:12px;
   background: color-mix(in srgb, var(--settings-panel) 20%, transparent);
@@ -639,9 +650,7 @@
   position: relative;
   overflow: hidden;
 }
-.settings-root .policy-block::before,
-.settings-root .uptime-block::before,
-.settings-root .discord-block::before {
+.settings-root .policy-block::before {
   content: "";
   position: absolute;
   inset: 2px;
@@ -659,41 +668,38 @@
   will-change: opacity;
   z-index: 0;
 }
-.settings-root .policy-block:hover::before,
-.settings-root .uptime-block:hover::before,
-.settings-root .discord-block:hover::before {
+.settings-root .policy-block:hover::before {
   opacity: 0.3;
 }
-.settings-root .policy-block > *,
-.settings-root .uptime-block > *,
-.settings-root .discord-block > * {
+.settings-root .policy-block > * {
   position: relative;
   z-index: 1;
 }
-.settings-root .policy-info,
-.settings-root .uptime-info,
-.settings-root .discord-info { max-width:78%; }
-.settings-root .policy-title,
-.settings-root .uptime-title,
-.settings-root .discord-title { margin:0; font-size:16px; color:var(--settings-accent); font-weight:700; }
-.settings-root .policy-desc,
-.settings-root .uptime-desc,
-.settings-root .discord-desc { margin:6px 0 0 0; color:var(--settings-muted); font-size:13px; line-height:1.3; }
-.settings-root .policy-actions,
-.settings-root .uptime-actions,
-.settings-root .discord-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
-.settings-root .policy-btn,
-.settings-root .uptime-btn,
-.settings-root .discord-btn {
+.settings-root .policy-icon { width:40px; height:40px; border-radius:8px; object-fit:cover; flex-shrink:0; }
+.settings-root .policy-icon.round { border-radius:50%; }
+.settings-root .policy-info { flex:1; min-width:0; max-width:78%; }
+.settings-root .policy-title { margin:0; font-size:16px; color:var(--settings-accent); font-weight:700; }
+.settings-root .policy-desc { margin:6px 0 0 0; color:var(--settings-muted); font-size:13px; line-height:1.3; }
+.settings-root .policy-actions { display:flex; align-items:center; gap:8px; margin-left:auto; flex-shrink:0; }
+.settings-root .policy-btn {
   display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:8px;
   background: linear-gradient(90deg, var(--settings-accent-deep), var(--settings-accent));
   color:var(--settings-on-accent); font-weight:700; text-decoration:none; border:0; cursor:pointer;
   transition: transform .12s, box-shadow .12s, opacity .12s;
   will-change: transform, box-shadow;
 }
-.settings-root .policy-btn svg,
-.settings-root .uptime-btn svg,
-.settings-root .discord-btn svg { width:14px; height:14px; fill:currentColor; }
+.settings-root .policy-btn svg { width:14px; height:14px; fill:currentColor; }
+.settings-root .policy-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.settings-root .policy-btn.ghost {
+  background: transparent;
+  border: 1px solid var(--settings-accent);
+  color: var(--settings-accent);
+}
 
 .settings-root .nav-btn:focus,
 .settings-root .theme-option:focus,
@@ -728,9 +734,8 @@
   .settings-root .content { max-width:820px; }
   .settings-root .theme-option { min-width:360px; }
   .settings-root .settings-title { font-size:30px; }
-  .settings-root .policy-block, .settings-root .uptime-block, .settings-root .discord-block { flex-direction:column; align-items:flex-start; gap:10px; }
-  .settings-root .policy-info, .settings-root .uptime-info, .settings-root .discord-info { max-width:100%; }
-  .settings-root .policy-actions, .settings-root .uptime-actions, .settings-root .discord-actions { width:100%; justify-content:flex-end; }
+  .settings-root .policy-block { flex-wrap:wrap; }
+  .settings-root .policy-info { max-width:100%; }
 }
 
 @media (max-width:680px) {
@@ -751,7 +756,7 @@
 }
 
 
-#disguise-badge svg { width:48px; height:48px; display:block; }
+#disguise-preview #disguise-favicon-preview { flex-shrink:0; }
 .favicon-thumb { width:40px; height:40px; border-radius:6px; object-fit:cover; display:block; }
 .hidden-note { font-size:13px; color:var(--muted,#6b6b6b); margin-top:8px; }
 .locked { opacity:0.6; pointer-events:none; }
@@ -761,79 +766,6 @@
   -webkit-transition: none !important;
   -moz-transition: none !important;
   -o-transition: none !important;
-}
-
-.partner-list { 
-  display:flex; flex-direction:column; gap:12px; margin-top:10px;
-}
-
-.partner-item {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:14px;
-  border-radius:12px;
-  background: color-mix(in srgb, var(--settings-panel) 18%, transparent);
-  backdrop-filter: blur(10px) saturate(150%);
-  -webkit-backdrop-filter: blur(10px) saturate(150%);
-  border:1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
-  gap:12px;
-  animation: contentFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(var(--item-index, 0) * 0.06s);
-  position: relative;
-  overflow: hidden;
-}
-.partner-item::before {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  pointer-events: none;
-  border-radius: 10px;
-  background-image:
-    radial-gradient(
-      var(--glow-size) circle at var(--x, 50%) var(--y, 50%),
-      color-mix(in srgb, var(--settings-accent) 10%, transparent) 0%,
-      color-mix(in srgb, var(--settings-accent) 5%, transparent) 30%,
-      transparent 68%
-    );
-  opacity: 0;
-  transition: opacity 140ms ease-out;
-  will-change: opacity;
-  z-index: 0;
-}
-.partner-item:hover::before {
-  opacity: 0.3;
-}
-.partner-item > * {
-  position: relative;
-  z-index: 1;
-}
-.partner-item .partner-info { display:flex; gap:12px; align-items:center; max-width:78%; }
-.partner-item .partner-name { font-weight:700; color:var(--settings-accent); margin:0; }
-.partner-item .partner-desc { margin-top:4px; font-size:13px; color:var(--settings-muted); }
-
-.partner-btn {
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  padding:8px 12px;
-  border-radius:8px;
-  background: linear-gradient(90deg, var(--settings-accent-deep), var(--settings-accent));
-  color:var(--settings-on-accent);
-  font-weight:700;
-  text-decoration:none;
-  border:0;
-  cursor:pointer;
-  transition: transform .12s, box-shadow .12s, opacity .12s;
-  will-change: transform, box-shadow;
-}
-.partner-btn svg { width:14px; height:14px; fill:currentColor; }
-
-@media (max-width:920px) {
-  .partner-item { flex-direction:column; align-items:flex-start; }
-  .partner-item .partner-info { max-width:100%; }
-  .partner-item > div:last-child { width:100%; display:flex; justify-content:flex-end; margin-top:8px; }
 }
 
 
@@ -890,10 +822,7 @@
   .settings-root .panel,
   .settings-root .section,
   .settings-root .theme-option,
-  .settings-root .policy-block,
-  .settings-root .uptime-block,
-  .settings-root .discord-block,
-  .settings-root .partner-item {
+  .settings-root .policy-block {
     animation: none !important;
     transition: none !important;
   }
@@ -993,23 +922,26 @@
 }
 
 .light-scheme .settings-root input[type="text"],
-.light-scheme .settings-root input[type="url"] {
+.light-scheme .settings-root input[type="url"],
+.light-scheme .settings-root select {
   background: rgba(0,0,0,0.03);
   border: 1px solid rgba(0,0,0,0.1);
   box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
 }
 
 .light-scheme .settings-root input[type="text"]:focus,
-.light-scheme .settings-root input[type="url"]:focus {
+.light-scheme .settings-root input[type="url"]:focus,
+.light-scheme .settings-root select:focus {
   border-color: var(--settings-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--settings-accent) 15%, transparent);
   background: #fff;
 }
 
-.light-scheme .settings-root .policy-block,
-.light-scheme .settings-root .uptime-block,
-.light-scheme .settings-root .discord-block,
-.light-scheme .settings-root .partner-item {
+.light-scheme .settings-root .group + .group {
+  border-top-color: rgba(0,0,0,0.07);
+}
+
+.light-scheme .settings-root .policy-block {
   background: rgba(255,255,255,0.5);
   border: 1px solid rgba(0,0,0,0.06);
   box-shadow: 0 1px 2px rgba(0,0,0,0.03);
@@ -1043,16 +975,16 @@
   color: var(--settings-accent);
 }
 
-.light-scheme .settings-root .policy-title,
-.light-scheme .settings-root .uptime-title,
-.light-scheme .settings-root .discord-title {
+.light-scheme .settings-root .policy-title {
   color: var(--settings-accent);
 }
 
-.light-scheme .settings-root .policy-btn,
-.light-scheme .settings-root .uptime-btn,
-.light-scheme .settings-root .discord-btn {
+.light-scheme .settings-root .policy-btn {
   box-shadow: 0 2px 8px var(--settings-accent-shadow);
+}
+
+.light-scheme .settings-root .policy-btn.ghost {
+  box-shadow: none;
 }
 
 .light-scheme .settings-root .blank-link {
@@ -1061,7 +993,8 @@
 
 
 .settings-root input[type="text"],
-.settings-root input[type="url"] {
+.settings-root input[type="url"],
+.settings-root select {
   padding: 12px 16px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--settings-panel-2) 40%, transparent);
@@ -1077,7 +1010,8 @@
 }
 
 .settings-root input[type="text"]:focus,
-.settings-root input[type="url"]:focus {
+.settings-root input[type="url"]:focus,
+.settings-root select:focus {
   outline: none;
   border-color: var(--settings-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--settings-accent) 20%, transparent),
@@ -1091,7 +1025,8 @@
 }
 
 .settings-root input[type="text"]:hover,
-.settings-root input[type="url"]:hover {
+.settings-root input[type="url"]:hover,
+.settings-root select:hover {
   border-color: color-mix(in srgb, var(--settings-accent) 50%, var(--settings-panel) 50%);
   background: color-mix(in srgb, var(--settings-panel-2) 50%, transparent);
 }
@@ -1100,6 +1035,9 @@
   cursor: pointer;
   user-select: none;
 }
+
+.settings-root select { cursor: pointer; }
+.settings-root select option { background: var(--settings-panel); color: var(--text); }
 
 /* Ripple effect for theme options */
 .theme-ripple {

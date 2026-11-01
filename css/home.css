@@ -258,6 +258,7 @@ body.view-home #home-bg-visuals {
   display: flex;
   gap: 8px;
   flex-wrap: nowrap;
+  width: max-content;
   margin-top: 20px;
   margin-bottom: 24px;
   opacity: 0;
@@ -274,6 +275,7 @@ body.view-home #home-bg-visuals {
   font-size: 0.82rem;
   font-weight: 600;
   font-family: inherit;
+  white-space: nowrap;
   color: var(--text-local);
   background: color-mix(in srgb, var(--surface-local) 50%, rgba(255,255,255,0.02));
   border: 1px solid rgba(255,255,255,0.06);
@@ -590,7 +592,7 @@ html.performance-fast .home-card:hover {
   .home h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
   .home-desc { font-size: 0.9rem; max-width: 360px; margin-bottom: 20px; }
   .home-cta { padding: 12px 24px; font-size: 0.9rem; border-radius: 12px; }
-  .home-links { flex-wrap: wrap; gap: 6px; }
+  .home-links { flex-wrap: wrap; gap: 6px; width: auto; }
   .home-link { padding: 7px 10px; font-size: 0.75rem; }
   .home-link svg { width: 13px; height: 13px; }
   .home-social-link { width: 30px; height: 30px; }
