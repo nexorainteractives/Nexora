@@ -614,7 +614,7 @@
     <div class="games-hero-fade"></div>
   </div>
 
-  <div id="taboola-below-article-feed-1" style="margin: 0 auto 24px; padding: 0 20px; max-width: 1200px;"></div>
+  <div id="taboola-below-article-feed-1" data-tb-base-id="taboola-below-article-feed-1" data-tb-placement="Below Article Feed 1" style="margin: 0 auto 24px; padding: 0 20px; max-width: 1200px;"></div>
   <script>
     (function () {
       var m = location.pathname.match(/^\/games\/(\d+)\/?$/);
@@ -693,7 +693,7 @@
   <!-- Pagination -->
   <div class="pagination" id="pagination"></div>
 
-  <div id="taboola-below-article-feed-2" style="margin: 24px auto 32px; padding: 0 20px; max-width: 1200px;"></div>
+  <div id="taboola-below-article-feed-2" data-tb-base-id="taboola-below-article-feed-2" data-tb-placement="Below Article Feed 2" style="margin: 24px auto 32px; padding: 0 20px; max-width: 1200px;"></div>
   <script>
     window._taboola = window._taboola || [];
     _taboola.push({
@@ -744,6 +744,20 @@
     const STATS_TIMESTAMP_KEY = 'nexora_statsTimestamp';
     const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes â€” view counts don't need to be fresher
     
+    // jsDelivr 403s cold files from the Nexora-Assets repo (over its 50 MB package limit); GitHub raw serves them.
+    const JSD_ASSETS = 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/';
+    const RAW_ASSETS = 'https://raw.githubusercontent.com/nexorainteractives/Nexora-Assets/main/';
+    const THUMB_PLACEHOLDER = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23555%22 d=%22M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z%22/%3E%3C/svg%3E';
+    window.nexoraThumbFallback = function (img) {
+      const src = img.getAttribute('src') || '';
+      if (src.startsWith(JSD_ASSETS)) {
+        img.src = RAW_ASSETS + src.slice(JSD_ASSETS.length);
+      } else if (!src.startsWith('data:')) {
+        img.style.background = 'var(--surface-2,#23232b)';
+        img.src = THUMB_PLACEHOLDER;
+      }
+    };
+
     function pageFromPath() {
       const m = location.pathname.match(/^\/games\/(\d+)\/?$/);
       return m ? parseInt(m[1], 10) : null;
@@ -1279,7 +1293,7 @@
       const card = document.createElement('div');
       card.className = 'section-game-card';
       card.innerHTML = `
-        <img class="game-thumbnail" src="${game.thumbnail || ''}" alt="${game.title || ''}" loading="lazy" decoding="async" onerror="this.style.background='var(--surface-2,#23232b)';this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23555%22 d=%22M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z%22/%3E%3C/svg%3E'" />
+        <img class="game-thumbnail" src="${game.thumbnail || ''}" alt="${game.title || ''}" loading="lazy" decoding="async" onerror="nexoraThumbFallback(this)" />
         ${isFavorite ? '<div class="favorite-badge"><i class="fas fa-heart"></i></div>' : ''}
         <div class="game-info">
           <div class="game-name">${game.title || 'Unknown'}</div>
@@ -1702,13 +1716,66 @@
       return !!(filter || '').trim() || activeTags.size > 0 || currentFilter !== 'all';
     }
 
-    function scrollGamesToTop() {
+    function scrollGamesToTop(behavior = 'smooth') {
       const appEl = document.getElementById('app');
       if (appEl && typeof appEl.scrollTo === 'function') {
-        appEl.scrollTo({ top: 0, behavior: 'smooth' });
+        appEl.scrollTo({ top: 0, behavior });
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior });
     }
+
+    // Page 1 keeps the top feed under the hero; later pages hide the hero, so it sits under the title.
+    function placeTopFeed() {
+      const feed = document.querySelector('[data-tb-base-id="taboola-below-article-feed-1"]');
+      const anchor = document.getElementById(currentPage > 1 ? 'allGamesTitle' : 'gamesHero');
+      if (feed && anchor && anchor.nextElementSibling !== feed) anchor.after(feed);
+    }
+
+    // SPA page view for Taboola: fresh empty containers + re-pushed placements serve new ads.
+    let taboolaRefreshCount = 0;
+    function refreshTaboolaFeeds() {
+      const feeds = document.querySelectorAll('[data-tb-placement]');
+      if (!feeds.length) return;
+      window._taboola = window._taboola || [];
+      window._taboola.push({ notify: 'newPageLoad', url: location.href });
+      taboolaRefreshCount++;
+      feeds.forEach(oldFeed => {
+        const feed = oldFeed.cloneNode(false);
+        feed.id = oldFeed.dataset.tbBaseId + '-r' + taboolaRefreshCount;
+        oldFeed.replaceWith(feed);
+        window._taboola.push({
+          mode: 'thumbnails-base-mode',
+          container: feed.id,
+          placement: feed.dataset.tbPlacement,
+          target_type: 'mix'
+        });
+      });
+      window._taboola.push({ flush: true });
+    }
+
+    // Warm the browser cache with the next page's thumbnails so switching shows them instantly.
+    let prefetchHandle = null;
+    function prefetchPageThumbs(page) {
+      const start = (page - 1) * GAMES_PER_PAGE;
+      const games = filteredGames.slice(start, start + 36);
+      if (!games.length) return;
+      const idle = window.requestIdleCallback || (cb => setTimeout(cb, 300));
+      const cancel = window.cancelIdleCallback || clearTimeout;
+      if (prefetchHandle) cancel(prefetchHandle);
+      prefetchHandle = idle(() => {
+        prefetchHandle = null;
+        games.forEach(cand => {
+          if (!cand.game.thumbnail) return;
+          const img = new Image();
+          img.decoding = 'async';
+          img.onerror = () => window.nexoraThumbFallback(img);
+          img.src = cand.game.thumbnail;
+        });
+      });
+    }
+    registerCleanup(() => {
+      if (prefetchHandle) (window.cancelIdleCallback || clearTimeout)(prefetchHandle);
+    });
 
     // Keep the URL honest when a filter or clamping changes which page is shown.
     function syncUrlToPage(filter) {
@@ -1726,13 +1793,22 @@
       const nextPage = Math.max(1, Math.min(page, Math.max(totalPages, 1)));
       if (nextPage === currentPage) return;
 
-      // Plain list: load /games/<n> as a real page so Taboola serves that page fresh ads.
+      currentPage = nextPage;
+
+      // Plain list: switch in place but record a real page view at /games/<n> for Taboola and GA.
       if (!filtersActive(getSearchValue())) {
-        window.location.assign('/games/' + nextPage);
+        history.pushState(history.state, '', nextPage === 1 ? '/games' : '/games/' + nextPage);
+        if (typeof syncCanonical === 'function') syncCanonical();
+        if (typeof gtag === 'function') {
+          gtag('event', 'page_view', { page_location: location.origin + location.pathname });
+        }
+        initGames('');
+        placeTopFeed();
+        refreshTaboolaFeeds();
+        scrollGamesToTop('auto');
         return;
       }
 
-      currentPage = nextPage;
       scrollGamesToTop();
       initGames(getSearchValue());
     }
@@ -1958,10 +2034,17 @@
         };
 
         const img   = document.createElement("img");
-        img.src     = game.thumbnail;
         img.alt     = game.title;
-        img.loading = "lazy";
         img.decoding = "async";
+        // First rows are above the fold; let them jump the queue instead of waiting on lazy-load.
+        if (index < 18) {
+          img.loading = "eager";
+          img.fetchPriority = "high";
+        } else {
+          img.loading = "lazy";
+        }
+        img.onerror = () => window.nexoraThumbFallback(img);
+        img.src     = game.thumbnail;
 
         const title = document.createElement("div");
         title.className   = "game-title";
@@ -2055,6 +2138,8 @@
       }
 
       syncUrlToPage(filter);
+
+      if (currentPage < totalPages) prefetchPageThumbs(currentPage + 1);
     }
 
     // wire input (trimmed) with debounce

@@ -38,6 +38,18 @@
     "Khan Academy": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/khanacademy.ico"
   };
 
+  const DISGUISE_URLS = {
+    "Clever": "https://clever.com/",
+    "Google Classroom": "https://classroom.google.com/",
+    "Canvas": "https://canvas.instructure.com/",
+    "Google Drive": "https://drive.google.com/",
+    "Seesaw": "https://web.seesaw.me/",
+    "Edpuzzle": "https://edpuzzle.com/",
+    "Kahoot!": "https://kahoot.com/",
+    "Quizlet": "https://quizlet.com/",
+    "Khan Academy": "https://www.khanacademy.org/"
+  };
+
   const _isEdge = /Edg\//.test(navigator.userAgent);
 
   const PERFORMANCE_PRESETS = {
@@ -140,16 +152,36 @@
     } catch (e) {}
   }
 
-  // Opens Nexora inside a full-screen about:blank window, then sends this tab to the disguise site.
+  // Kept for callers that expect a default target of the current page.
   function launchCloaked(targetUrl) {
-    const cookieDisguise = getCookie(COOKIE_NAME);
-    const savedDisguise = cookieDisguise || localStorage.getItem(DISGUISE_KEY) || '';
+    return openCloakedTab(targetUrl || window.location.href);
+  }
 
+  function checkAndApplyAutoCloaking() {
+    try {
+
+      if (window.self !== window.top) {
+        return; // Already in iframe, don't re-cloak
+      }
+
+      const hasVisited = localStorage.getItem('nexora_hasVisited');
+      if (!hasVisited) {
+        return; // Let first-time visitor flow handle cloaking
+      }
+
+      if (localStorage.getItem(ABOUT_KEY) === 'true') {
+        openCloakedTab(window.location.href);
+      }
+    } catch (e) {
+    }
+  }
+
+  // Opens an about:blank tab that frames targetUrl, then closes (or disguises) this tab.
+  function openCloakedTab(targetUrl) {
+    const savedDisguise = getCookie(COOKIE_NAME) || localStorage.getItem(DISGUISE_KEY) || '';
     const win = window.open('about:blank', '_blank');
 
-    // Check if popup was blocked
     if (!win || win.closed || typeof win.closed === 'undefined') {
-      // Popup was blocked, show notification
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', showPopupBlockedNotification);
       } else {
@@ -182,7 +214,7 @@
       iframe.style.position = 'absolute';
       iframe.style.top = '0';
       iframe.style.left = '0';
-      iframe.src = targetUrl || window.location.href;
+      iframe.src = targetUrl;
       iframe.name = 'nexora-cloaked';
       iframe.setAttribute('loading', 'eager');
       iframe.setAttribute('referrerpolicy', 'no-referrer');
@@ -192,50 +224,17 @@
         window._aboutWin = win;
       }
 
-      const DISGUISE_URLS = {
-        "Clever": "https://clever.com/",
-        "Google Classroom": "https://classroom.google.com/",
-        "Canvas": "https://canvas.instructure.com/",
-        "Google Drive": "https://drive.google.com/",
-        "Seesaw": "https://web.seesaw.me/",
-        "Edpuzzle": "https://edpuzzle.com/",
-        "Kahoot!": "https://kahoot.com/",
-        "Quizlet": "https://quizlet.com/",
-        "Khan Academy": "https://www.khanacademy.org/"
-      };
-
       const redirectUrl = DISGUISE_URLS[savedDisguise] || 'https://classroom.google.com/';
 
+      // Browsers only let scripts close tabs they opened, so fall back to the disguise site.
       setTimeout(() => {
+        try { window.close(); } catch (e) {}
         window.location.replace(redirectUrl);
       }, 100);
-
       return true;
     } catch (err) {
-      try { win.close(); } catch (e) {}
+      win.close();
       return false;
-    }
-  }
-
-  function checkAndApplyAutoCloaking() {
-    try {
-
-      if (window.self !== window.top) {
-        return; // Already in iframe, don't re-cloak
-      }
-
-      const hasVisited = localStorage.getItem('nexora_hasVisited');
-      if (!hasVisited) {
-        return; // Let first-time visitor flow handle cloaking
-      }
-
-      const aboutBlankEnabled = localStorage.getItem(ABOUT_KEY);
-      if (aboutBlankEnabled === 'true') {
-        launchCloaked();
-      }
-    } catch (e) {
-
-      
     }
   }
 
@@ -421,6 +420,7 @@
     setCookie,
     isInAboutBlank: isInAboutBlankIframe,
     launchCloaked,
+    openCloakedTab,
     syncDisguiseToParent
   };
 
