@@ -1731,16 +1731,22 @@
       if (feed && anchor && anchor.nextElementSibling !== feed) anchor.after(feed);
     }
 
-    // SPA page view for Taboola: fresh empty containers + re-pushed placements serve new ads.
+    // SPA page view for Taboola (per their SPA guide): newPageLoad, then page details,
+    // then each placement in a brand-new container, then flush.
     let taboolaRefreshCount = 0;
     function refreshTaboolaFeeds() {
       const feeds = document.querySelectorAll('[data-tb-placement]');
       if (!feeds.length) return;
       window._taboola = window._taboola || [];
-      window._taboola.push({ notify: 'newPageLoad', url: location.href });
+      window._taboola.push({ notify: 'newPageLoad' });
+      window._taboola.push({ article: 'auto', url: location.href });
       taboolaRefreshCount++;
       feeds.forEach(oldFeed => {
-        const feed = oldFeed.cloneNode(false);
+        // Build a clean div so no markers Taboola added to the old container carry over.
+        const feed = document.createElement('div');
+        feed.dataset.tbBaseId = oldFeed.dataset.tbBaseId;
+        feed.dataset.tbPlacement = oldFeed.dataset.tbPlacement;
+        feed.setAttribute('style', oldFeed.getAttribute('style') || '');
         feed.id = oldFeed.dataset.tbBaseId + '-r' + taboolaRefreshCount;
         oldFeed.replaceWith(feed);
         window._taboola.push({
@@ -1811,6 +1817,7 @@
 
       scrollGamesToTop();
       initGames(getSearchValue());
+      refreshTaboolaFeeds();
     }
 
     // Render pagination controls
