@@ -69,8 +69,6 @@
 </head>
 <body>
   <section class="home" aria-labelledby="nexora-title">
-    <div class="home-feed home-feed-top" data-tb-base-id="taboola-home-top" data-tb-placement="Below Article Feed 1"></div>
-
     <div class="home-layout">
       <div class="home-content">
         <h1 id="nexora-title">Nexora is <span id="nexora-typed"></span><span class="typing-cursor">&#124;</span></h1>
@@ -120,31 +118,7 @@
         </div>
       </div>
     </div> 
-
-    <div class="home-feed home-feed-bottom" data-tb-base-id="taboola-home-bottom" data-tb-placement="Below Article Feed 2"></div>
   </section>
-
-  <script>
-    // Unique container ids per render so Taboola serves fresh ads each time the SPA shows Home.
-    (function () {
-      var feeds = document.querySelectorAll('.home-feed[data-tb-placement]');
-      if (!feeds.length) return;
-      var app = document.getElementById('app');
-      if (app) app.scrollTop = 0;
-      var suffix = Date.now().toString(36);
-      window._taboola = window._taboola || [];
-      feeds.forEach(function (feed) {
-        feed.id = feed.dataset.tbBaseId + '-' + suffix;
-        window._taboola.push({
-          mode: 'thumbnails-base-mode',
-          container: feed.id,
-          placement: feed.dataset.tbPlacement,
-          target_type: 'mix'
-        });
-      });
-      window._taboola.push({ flush: true });
-    })();
-  </script>
 
   <script>
     window._nexoraTheme = {
@@ -237,19 +211,6 @@
 
         schedule(typeChar, 800);
         registerCleanup(function() { clearTimeout(currentTimer); });
-      })();
-
-      /* The background art sits outside the scroll container, so forward its wheel events to reach the ad feeds. */
-      (function() {
-        var bg = document.getElementById('home-bg-visuals');
-        var app = document.getElementById('app');
-        if (!bg || !app) return;
-        function onWheel(e) {
-          if (!document.body.classList.contains('view-home')) return;
-          app.scrollBy({ top: e.deltaY, left: 0 });
-        }
-        bg.addEventListener('wheel', onWheel, { passive: true });
-        registerCleanup(function() { bg.removeEventListener('wheel', onWheel); });
       })();
     })();
   </script>
