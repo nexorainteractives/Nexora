@@ -1,0 +1,236 @@
+/* Screen calibration panel (built by NexoraCalibration.createPanel in js/nexora-boot.js) */
+
+.calib-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  color: var(--text, #f8e7e0);
+  font-family: inherit;
+}
+
+.calib-pattern {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #3a3a3a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.calib-ramp {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  border-radius: 8px;
+  overflow: hidden;
+  height: 40px;
+}
+
+.calib-step {
+  display: block;
+  height: 100%;
+}
+
+.calib-boxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.calib-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  padding: 0 8px;
+}
+
+.calib-box-dark {
+  background: #000;
+  color: #141414;
+}
+
+.calib-box-light {
+  background: #fff;
+  color: #ececec;
+}
+
+.calib-help {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted, #c9a08a);
+}
+
+.calib-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.calib-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--surface-2, #1f1410) 60%, transparent);
+  color: var(--text, #f8e7e0);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.calib-preset:hover {
+  border-color: color-mix(in srgb, var(--primary-accent, #d4550a) 50%, transparent);
+}
+
+.calib-preset:focus-visible,
+.calib-reset:focus-visible {
+  outline: 2px solid var(--primary-accent, #d4550a);
+  outline-offset: 2px;
+}
+
+.calib-preset.selected {
+  border-color: var(--primary-accent, #d4550a);
+  background: color-mix(in srgb, var(--primary-accent, #d4550a) 12%, transparent);
+  box-shadow: 0 4px 16px var(--primary-shadow, rgba(212, 85, 10, 0.25));
+}
+
+.calib-preset-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.calib-preset-hint {
+  font-size: 11px;
+  color: var(--muted, #c9a08a);
+}
+
+.calib-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.calib-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.calib-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.calib-slider-head output {
+  color: var(--primary-accent, #d4550a);
+  font-variant-numeric: tabular-nums;
+}
+
+.calib-slider input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  margin: 6px 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg,
+    var(--primary-accent, #d4550a) 0,
+    var(--primary-accent, #d4550a) var(--calib-fill, 50%),
+    rgba(255, 255, 255, 0.12) var(--calib-fill, 50%),
+    rgba(255, 255, 255, 0.12) 100%);
+  outline: none;
+  cursor: pointer;
+}
+
+.calib-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--on-primary, #fff);
+  border: 3px solid var(--primary-accent, #d4550a);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.calib-slider input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--on-primary, #fff);
+  border: 3px solid var(--primary-accent, #d4550a);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.calib-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--focus-color, rgba(212, 85, 10, 0.25));
+}
+
+.calib-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.calib-reset {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted, #c9a08a);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.calib-reset:hover {
+  color: var(--primary-accent, #d4550a);
+}
+
+.calib-compact { gap: 12px; }
+.calib-compact .calib-pattern { padding: 10px; gap: 8px; }
+.calib-compact .calib-ramp { height: 28px; }
+.calib-compact .calib-box { height: 38px; }
+.calib-compact .calib-sliders { gap: 6px; }
+.calib-compact .calib-preset { padding: 8px 12px; }
+
+@media (max-height: 760px) {
+  .calib-compact .calib-help { display: none; }
+  .calib-compact .calib-preset-hint { display: none; }
+  .calib-compact .calib-footer { margin-top: -6px; }
+}
+
+/* Light scheme */
+.light-scheme .calib-panel { color: var(--text, #111); }
+.light-scheme .calib-pattern { border-color: rgba(0, 0, 0, 0.08); }
+.light-scheme .calib-preset {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.03);
+}
+.light-scheme .calib-slider input[type="range"] {
+  background: linear-gradient(90deg,
+    var(--primary-accent, #d4550a) 0,
+    var(--primary-accent, #d4550a) var(--calib-fill, 50%),
+    rgba(0, 0, 0, 0.12) var(--calib-fill, 50%),
+    rgba(0, 0, 0, 0.12) 100%);
+}
+
+@media (max-width: 520px) {
+  .calib-presets { grid-template-columns: 1fr; }
+  .calib-preset { flex-direction: row; justify-content: space-between; align-items: center; }
+}
