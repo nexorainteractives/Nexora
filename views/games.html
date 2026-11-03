@@ -556,7 +556,6 @@
     body.games-paged #scrollableSections,
     body.games-paged #yourFavoritesSection { display: none !important; }
   </style>
-  <script src="/js/taboola.js?v=6"></script>
 </head>
 <body>
 
@@ -613,17 +612,6 @@
     <div class="games-hero-backdrop" id="gamesHeroBackdrop"></div>
     <div class="games-hero-fade"></div>
   </div>
-
-  <div id="taboola-below-article-feed-1" data-tb-base-id="taboola-below-article-feed-1" data-tb-placement="Below Article Feed 1" style="margin: 0 auto 24px; padding: 0 20px; max-width: 1200px;"></div>
-  <script>
-    (function () {
-      var m = location.pathname.match(/^\/games\/(\d+)\/?$/);
-      var feed = document.getElementById('taboola-below-article-feed-1');
-      var title = document.getElementById('allGamesTitle');
-      // The hero only shows on page 1, so later pages keep the feed under the All Games title.
-      if (m && parseInt(m[1], 10) > 1 && feed && title) title.after(feed);
-    })();
-  </script>
 
   <!-- Tag Filter Bar -->
   <div class="tag-filter-bar" id="tagFilterBar">
@@ -685,21 +673,6 @@
 
   <!-- Pagination -->
   <div class="pagination" id="pagination"></div>
-
-  <div id="taboola-below-article-feed-2" data-tb-base-id="taboola-below-article-feed-2" data-tb-placement="Below Article Feed 2" style="margin: 24px auto 32px; padding: 0 20px; max-width: 1200px;"></div>
-  <script>
-    // Every time the games view mounts (first visit or coming back from another page) counts as a new page view.
-    window.nexoraRenderAds = function () {
-      if (window.NexoraTaboola) return window.NexoraTaboola.render();
-      // Browsers can keep an older cached taboola.js for ~10 min after a deploy; request the slots directly.
-      window._taboola = window._taboola || [];
-      document.querySelectorAll('[data-tb-placement]').forEach(function (f) {
-        window._taboola.push({ mode: 'thumbnails-base-mode', container: f.id, placement: f.getAttribute('data-tb-placement'), target_type: 'mix' });
-      });
-      window._taboola.push({ flush: true });
-    };
-    window.nexoraRenderAds();
-  </script>
 
   <!-- Your Favorites Section -->
   <div class="game-section glass-section" id="yourFavoritesSection" style="display: none; margin: 32px auto; max-width: 1200px; width: calc(100% - 40px);">
@@ -1720,17 +1693,6 @@
       window.scrollTo({ top: 0, behavior });
     }
 
-    // Page 1 keeps the top feed under the hero; later pages hide the hero, so it sits under the title.
-    function placeTopFeed() {
-      const feed = document.querySelector('[data-tb-base-id="taboola-below-article-feed-1"]');
-      const anchor = document.getElementById(currentPage > 1 ? 'allGamesTitle' : 'gamesHero');
-      if (feed && anchor && anchor.nextElementSibling !== feed) anchor.after(feed);
-    }
-
-    function refreshTaboolaFeeds() {
-      if (typeof window.nexoraRenderAds === 'function') window.nexoraRenderAds();
-    }
-
     // Warm the browser cache with the next page's thumbnails so switching shows them instantly.
     let prefetchHandle = null;
     function prefetchPageThumbs(page) {
@@ -1773,7 +1735,7 @@
 
       currentPage = nextPage;
 
-      // Plain list: switch in place but record a real page view at /games/<n> for Taboola and GA.
+      // Plain list: switch in place but record a real page view at /games/<n> for GA.
       if (!filtersActive(getSearchValue())) {
         history.pushState(history.state, '', nextPage === 1 ? '/games' : '/games/' + nextPage);
         if (typeof syncCanonical === 'function') syncCanonical();
@@ -1781,15 +1743,12 @@
           gtag('event', 'page_view', { page_location: location.origin + location.pathname });
         }
         initGames('');
-        placeTopFeed();
-        refreshTaboolaFeeds();
         scrollGamesToTop('auto');
         return;
       }
 
       scrollGamesToTop();
       initGames(getSearchValue());
-      refreshTaboolaFeeds();
     }
 
     // Render pagination controls

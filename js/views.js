@@ -492,8 +492,6 @@ function loadView(file) {
         });
       });
 
-      // Taboola page views are sent by views that contain ad slots (NexoraTaboola.render in taboola.js).
-
       loadScriptsSequentially(scripts)
         .then(() => {
           if (file === 'chatroom.html' && typeof restoreChatroomState === 'function') {
