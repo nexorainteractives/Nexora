@@ -2,8 +2,6 @@
 let currentViewAssets = [];
 let currentViewScripts = [];
 let currentNavId = 0;
-// Set after the first SPA view mounts so Taboola only gets newPageLoad on subsequent navigations.
-let taboolaNavNotified = false;
 
 // View HTML cache â€” avoids re-fetching the same view HTML on repeat navigation.
 // Cleared when the service worker activates a new version, so users always
@@ -494,10 +492,7 @@ function loadView(file) {
         });
       });
 
-      if (window._taboola && taboolaNavNotified) {
-        try { window._taboola.push({ notify: 'newPageLoad', url: location.href }); } catch (e) {}
-      }
-      taboolaNavNotified = true;
+      // Taboola page views are sent by views that contain ad slots (NexoraTaboola.render in taboola.js).
 
       loadScriptsSequentially(scripts)
         .then(() => {
