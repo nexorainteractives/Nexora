@@ -484,6 +484,10 @@
   margin-bottom: 20px;
 }
 
+#nexora-setup .setup-calibration {
+  margin-bottom: 20px;
+}
+
 .setup-option {
   background: color-mix(in srgb, var(--surface-2, #1f1410) 50%, rgba(255, 255, 255, 0.02));
   backdrop-filter: blur(8px);

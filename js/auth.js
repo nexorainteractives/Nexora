@@ -627,6 +627,8 @@
       'settings.glow',
       'settings.blur',
       'settings.transforms',
+      'settings.brightness',
+      'settings.contrast',
       'proxServer',
       'firstVisit',
       'nexora_disguise',

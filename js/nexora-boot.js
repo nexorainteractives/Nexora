@@ -38,6 +38,18 @@
     "Khan Academy": "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/favicon/khanacademy.ico"
   };
 
+  const DISGUISE_URLS = {
+    "Clever": "https://clever.com/",
+    "Google Classroom": "https://classroom.google.com/",
+    "Canvas": "https://canvas.instructure.com/",
+    "Google Drive": "https://drive.google.com/",
+    "Seesaw": "https://web.seesaw.me/",
+    "Edpuzzle": "https://edpuzzle.com/",
+    "Kahoot!": "https://kahoot.com/",
+    "Quizlet": "https://quizlet.com/",
+    "Khan Academy": "https://www.khanacademy.org/"
+  };
+
   const _isEdge = /Edg\//.test(navigator.userAgent);
 
   const PERFORMANCE_PRESETS = {
@@ -140,6 +152,11 @@
     } catch (e) {}
   }
 
+  // Kept for callers that expect a default target of the current page.
+  function launchCloaked(targetUrl) {
+    return openCloakedTab(targetUrl || window.location.href);
+  }
+
   function checkAndApplyAutoCloaking() {
     try {
 
@@ -152,87 +169,72 @@
         return; // Let first-time visitor flow handle cloaking
       }
 
-      const aboutBlankEnabled = localStorage.getItem(ABOUT_KEY);
-      if (aboutBlankEnabled === 'true') {
-
-        const cookieDisguise = getCookie(COOKIE_NAME);
-        const savedDisguise = cookieDisguise || localStorage.getItem(DISGUISE_KEY) || '';
-
-        const win = window.open('about:blank', '_blank');
-        
-        // Check if popup was blocked
-        if (!win || win.closed || typeof win.closed === 'undefined') {
-          // Popup was blocked, show notification
-          if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', showPopupBlockedNotification);
-          } else {
-            showPopupBlockedNotification();
-          }
-          return;
-        }
-
-        if (win) {
-          try {
-            const doc = win.document;
-            const disguiseTitle = savedDisguise && CODE_LEVEL_TITLES[savedDisguise] ? CODE_LEVEL_TITLES[savedDisguise] : 'Loading...';
-            const disguiseFavicon = savedDisguise && FAVICON_MAP[savedDisguise] ? FAVICON_MAP[savedDisguise] : '';
-            
-            doc.open();
-            let htmlContent = `<!DOCTYPE html><html><head><title>${disguiseTitle}</title>`;
-            if (disguiseFavicon) {
-              htmlContent += `<link rel="icon" href="${disguiseFavicon}">`;
-            }
-            htmlContent += `<script>window.addEventListener('message',function(e){if(!e.data||e.data.type!=='nexora:faviconChange'||!e.data.href)return;var old=document.querySelectorAll('link[rel~="icon"]');for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);var l=document.createElement('link');l.rel='icon';l.href=e.data.href;document.head.appendChild(l);try{if(window.parent&&window.parent!==window)window.parent.postMessage(e.data,'*');}catch(x){}});<\/script>`;
-            htmlContent += '</head><body style="margin:0;padding:0;overflow:hidden;"></body></html>';
-            doc.write(htmlContent);
-            doc.close();
-
-            const iframe = doc.createElement('iframe');
-            iframe.style.width = '100%';
-            iframe.style.height = '100%';
-            iframe.style.border = 'none';
-            iframe.style.margin = '0';
-            iframe.style.padding = '0';
-            iframe.style.position = 'absolute';
-            iframe.style.top = '0';
-            iframe.style.left = '0';
-            iframe.src = window.location.href;
-            iframe.name = 'nexora-cloaked';
-            iframe.setAttribute('loading', 'eager');
-            iframe.setAttribute('referrerpolicy', 'no-referrer');
-            doc.body.appendChild(iframe);
-
-            if (!window.opener) {
-              window._aboutWin = win;
-            }
-
-            const DISGUISE_URLS = {
-              "Clever": "https://clever.com/",
-              "Google Classroom": "https://classroom.google.com/",
-              "Canvas": "https://canvas.instructure.com/",
-              "Google Drive": "https://drive.google.com/",
-              "Seesaw": "https://web.seesaw.me/",
-              "Edpuzzle": "https://edpuzzle.com/",
-              "Kahoot!": "https://kahoot.com/",
-              "Quizlet": "https://quizlet.com/",
-              "Khan Academy": "https://www.khanacademy.org/"
-            };
-
-            const redirectUrl = DISGUISE_URLS[savedDisguise] || 'https://classroom.google.com/';
-
-            setTimeout(() => {
-              window.location.replace(redirectUrl);
-            }, 100);
-
-          } catch (err) {
-
-            win.close();
-          }
-        }
+      if (localStorage.getItem(ABOUT_KEY) === 'true') {
+        openCloakedTab(window.location.href);
       }
     } catch (e) {
+    }
+  }
 
-      
+  // Opens an about:blank tab that frames targetUrl, then closes (or disguises) this tab.
+  function openCloakedTab(targetUrl) {
+    const savedDisguise = getCookie(COOKIE_NAME) || localStorage.getItem(DISGUISE_KEY) || '';
+    const win = window.open('about:blank', '_blank');
+
+    if (!win || win.closed || typeof win.closed === 'undefined') {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', showPopupBlockedNotification);
+      } else {
+        showPopupBlockedNotification();
+      }
+      return false;
+    }
+
+    try {
+      const doc = win.document;
+      const disguiseTitle = savedDisguise && CODE_LEVEL_TITLES[savedDisguise] ? CODE_LEVEL_TITLES[savedDisguise] : 'Loading...';
+      const disguiseFavicon = savedDisguise && FAVICON_MAP[savedDisguise] ? FAVICON_MAP[savedDisguise] : '';
+
+      doc.open();
+      let htmlContent = `<!DOCTYPE html><html><head><title>${disguiseTitle}</title>`;
+      if (disguiseFavicon) {
+        htmlContent += `<link rel="icon" href="${disguiseFavicon}">`;
+      }
+      htmlContent += `<script>window.addEventListener('message',function(e){if(!e.data||e.data.type!=='nexora:faviconChange'||!e.data.href)return;var old=document.querySelectorAll('link[rel~="icon"]');for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);var l=document.createElement('link');l.rel='icon';l.href=e.data.href;document.head.appendChild(l);try{if(window.parent&&window.parent!==window)window.parent.postMessage(e.data,'*');}catch(x){}});<\/script>`;
+      htmlContent += '</head><body style="margin:0;padding:0;overflow:hidden;"></body></html>';
+      doc.write(htmlContent);
+      doc.close();
+
+      const iframe = doc.createElement('iframe');
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.border = 'none';
+      iframe.style.margin = '0';
+      iframe.style.padding = '0';
+      iframe.style.position = 'absolute';
+      iframe.style.top = '0';
+      iframe.style.left = '0';
+      iframe.src = targetUrl;
+      iframe.name = 'nexora-cloaked';
+      iframe.setAttribute('loading', 'eager');
+      iframe.setAttribute('referrerpolicy', 'no-referrer');
+      doc.body.appendChild(iframe);
+
+      if (!window.opener) {
+        window._aboutWin = win;
+      }
+
+      const redirectUrl = DISGUISE_URLS[savedDisguise] || 'https://classroom.google.com/';
+
+      // Browsers only let scripts close tabs they opened, so fall back to the disguise site.
+      setTimeout(() => {
+        try { window.close(); } catch (e) {}
+        window.location.replace(redirectUrl);
+      }, 100);
+      return true;
+    } catch (err) {
+      win.close();
+      return false;
     }
   }
 
@@ -417,6 +419,8 @@
     applyPerformancePreferences,
     setCookie,
     isInAboutBlank: isInAboutBlankIframe,
+    launchCloaked,
+    openCloakedTab,
     syncDisguiseToParent
   };
 
@@ -452,6 +456,199 @@
 
   try { localStorage.removeItem('nexora_tripwire_sent'); } catch (e) {}
 
+})();
+
+// Screen calibration: brightness/contrast compensation for monitors that render the site too bright or too dark
+(function () {
+  var BRIGHTNESS_KEY = 'settings.brightness';
+  var CONTRAST_KEY = 'settings.contrast';
+  var STYLE_HREF = '/css/screen-calibration.css';
+  var LIMITS = {
+    brightness: { min: 60, max: 140, def: 100 },
+    contrast: { min: 70, max: 130, def: 100 }
+  };
+  var PRESETS = [
+    { id: 'dim', label: 'Too bright', hint: 'Dim it down', brightness: 82, contrast: 95 },
+    { id: 'normal', label: 'Looks fine', hint: 'Default', brightness: 100, contrast: 100 },
+    { id: 'boost', label: 'Too dark', hint: 'Brighten it up', brightness: 120, contrast: 106 }
+  ];
+
+  function clamp(kind, value) {
+    var lim = LIMITS[kind];
+    var n = Math.round(Number(value));
+    if (!isFinite(n)) return lim.def;
+    return Math.min(lim.max, Math.max(lim.min, n));
+  }
+
+  function read() {
+    var b = null, c = null;
+    try {
+      b = localStorage.getItem(BRIGHTNESS_KEY);
+      c = localStorage.getItem(CONTRAST_KEY);
+    } catch (e) {}
+    return {
+      brightness: b === null ? LIMITS.brightness.def : clamp('brightness', b),
+      contrast: c === null ? LIMITS.contrast.def : clamp('contrast', c)
+    };
+  }
+
+  function apply(values) {
+    var v = values || read();
+    var b = clamp('brightness', v.brightness);
+    var c = clamp('contrast', v.contrast);
+    var doc = document.documentElement;
+    // Filter on the root element does not create a containing block for fixed elements.
+    if (b === 100 && c === 100) {
+      doc.style.removeProperty('filter');
+      doc.classList.remove('screen-calibrated');
+    } else {
+      doc.style.filter = 'brightness(' + (b / 100) + ') contrast(' + (c / 100) + ')';
+      doc.classList.add('screen-calibrated');
+    }
+    return { brightness: b, contrast: c };
+  }
+
+  function save(values) {
+    var v = apply(values);
+    try {
+      localStorage.setItem(BRIGHTNESS_KEY, String(v.brightness));
+      localStorage.setItem(CONTRAST_KEY, String(v.contrast));
+    } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent('settings:calibrationChanged', { detail: v })); } catch (e) {}
+    return v;
+  }
+
+  function reset() { return save({ brightness: 100, contrast: 100 }); }
+
+  function ensureStyles() {
+    if (document.querySelector('link[data-screen-calibration]')) return;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = STYLE_HREF;
+    link.setAttribute('data-screen-calibration', '');
+    (document.head || document.documentElement).appendChild(link);
+  }
+
+  var panelSeq = 0;
+
+  // Builds the interactive calibration panel (used by the first-time setup and Settings).
+  function createPanel(options) {
+    var opts = options || {};
+    ensureStyles();
+    var id = 'calib-' + (++panelSeq);
+    var state = read();
+
+    var el = document.createElement('div');
+    el.className = 'calib-panel' + (opts.compact ? ' calib-compact' : '');
+
+    var steps = '';
+    for (var i = 0; i <= 10; i++) {
+      var g = Math.round((i / 10) * 255);
+      steps += '<span class="calib-step" style="background:rgb(' + g + ',' + g + ',' + g + ')"></span>';
+    }
+
+    var presetHtml = PRESETS.map(function (p) {
+      return '<button type="button" class="calib-preset" data-preset="' + p.id + '">' +
+        '<span class="calib-preset-label">' + p.label + '</span>' +
+        '<span class="calib-preset-hint">' + p.hint + '</span></button>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="calib-pattern" aria-hidden="true">' +
+        '<div class="calib-ramp">' + steps + '</div>' +
+        '<div class="calib-boxes">' +
+          '<div class="calib-box calib-box-dark"><span>Can you see this?</span></div>' +
+          '<div class="calib-box calib-box-light"><span>Can you see this?</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="calib-help">Every gray square should look different, and the faint text in both boxes should be readable.</p>' +
+      '<div class="calib-presets" role="group" aria-label="Quick calibration">' + presetHtml + '</div>' +
+      '<div class="calib-sliders">' +
+        '<label class="calib-slider" for="' + id + '-b">' +
+          '<span class="calib-slider-head"><span>Brightness</span><output id="' + id + '-bv"></output></span>' +
+          '<input type="range" id="' + id + '-b" min="' + LIMITS.brightness.min + '" max="' + LIMITS.brightness.max + '" step="1" />' +
+        '</label>' +
+        '<label class="calib-slider" for="' + id + '-c">' +
+          '<span class="calib-slider-head"><span>Contrast</span><output id="' + id + '-cv"></output></span>' +
+          '<input type="range" id="' + id + '-c" min="' + LIMITS.contrast.min + '" max="' + LIMITS.contrast.max + '" step="1" />' +
+        '</label>' +
+      '</div>' +
+      '<div class="calib-footer"><button type="button" class="calib-reset">Reset to default</button></div>';
+
+    var bIn = el.querySelector('#' + id + '-b');
+    var cIn = el.querySelector('#' + id + '-c');
+    var bOut = el.querySelector('#' + id + '-bv');
+    var cOut = el.querySelector('#' + id + '-cv');
+    var presetBtns = Array.prototype.slice.call(el.querySelectorAll('.calib-preset'));
+
+    function render() {
+      bIn.value = state.brightness;
+      cIn.value = state.contrast;
+      bOut.textContent = state.brightness + '%';
+      cOut.textContent = state.contrast + '%';
+      [[bIn, 'brightness'], [cIn, 'contrast']].forEach(function (pair) {
+        var lim = LIMITS[pair[1]];
+        var pct = ((state[pair[1]] - lim.min) / (lim.max - lim.min)) * 100;
+        pair[0].style.setProperty('--calib-fill', pct + '%');
+      });
+      presetBtns.forEach(function (btn) {
+        var p = PRESETS.filter(function (x) { return x.id === btn.dataset.preset; })[0];
+        var active = p && p.brightness === state.brightness && p.contrast === state.contrast;
+        btn.classList.toggle('selected', !!active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    function commit(next) {
+      state = save(next);
+      render();
+      if (typeof opts.onChange === 'function') opts.onChange(state);
+    }
+
+    bIn.addEventListener('input', function () { commit({ brightness: bIn.value, contrast: state.contrast }); });
+    cIn.addEventListener('input', function () { commit({ brightness: state.brightness, contrast: cIn.value }); });
+    presetBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var p = PRESETS.filter(function (x) { return x.id === btn.dataset.preset; })[0];
+        if (p) commit({ brightness: p.brightness, contrast: p.contrast });
+      });
+    });
+    el.querySelector('.calib-reset').addEventListener('click', function () { commit({ brightness: 100, contrast: 100 }); });
+
+    // Keep multiple panels / tabs in sync
+    function onExternalChange() {
+      if (!el.isConnected) { el._calibCleanup(); return; }
+      state = read(); render();
+    }
+    document.addEventListener('settings:calibrationChanged', onExternalChange);
+    el._calibCleanup = function () { document.removeEventListener('settings:calibrationChanged', onExternalChange); };
+
+    render();
+    return el;
+  }
+
+  window.NexoraCalibration = {
+    read: read,
+    apply: apply,
+    save: save,
+    reset: reset,
+    createPanel: createPanel,
+    ensureStyles: ensureStyles,
+    LIMITS: LIMITS
+  };
+
+  try { apply(); } catch (e) {}
+
+  window.addEventListener('storage', function (e) {
+    if (e.key === BRIGHTNESS_KEY || e.key === CONTRAST_KEY || e.key === null) {
+      apply();
+      try { document.dispatchEvent(new CustomEvent('settings:calibrationChanged', { detail: read() })); } catch (err) {}
+    }
+  });
+  window.addEventListener('nexora:datasynced', function () {
+    apply();
+    try { document.dispatchEvent(new CustomEvent('settings:calibrationChanged', { detail: read() })); } catch (err) {}
+  });
 })();
 
 // Favicon change → postMessage to parent frame
