@@ -58,7 +58,55 @@
 
     q.push({ flush: true });
     flushed = true;
+    if (debugOn()) watchFeeds(pageViews);
     return true;
+  }
+
+  // Diagnostics for devices where ads actually load: add ?tbdebug=1 to any URL (turn off with
+  // ?tbdebug=0). Shows each request and the first items Taboola returned for every slot.
+  function debugOn() {
+    try {
+      var p = new URLSearchParams(location.search).get('tbdebug');
+      if (p === '1') sessionStorage.setItem('nexora.tbdebug', '1');
+      if (p === '0') sessionStorage.removeItem('nexora.tbdebug');
+      return sessionStorage.getItem('nexora.tbdebug') === '1';
+    } catch (e) { return false; }
+  }
+
+  function debugPanel() {
+    var el = document.getElementById('tb-debug-panel');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'tb-debug-panel';
+    el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:min(420px,calc(100vw - 16px));' +
+      'max-height:45vh;overflow:auto;background:rgba(0,0,0,0.88);color:#9f9;font:11px/1.4 monospace;' +
+      'padding:8px 10px;border-radius:8px;white-space:pre-wrap;pointer-events:auto;';
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function slotSummary(feed) {
+    var links = Array.prototype.slice.call(feed.querySelectorAll('a[href]'));
+    var titles = [];
+    links.forEach(function (a) {
+      var t = (a.getAttribute('title') || a.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t && titles.indexOf(t) === -1) titles.push(t);
+    });
+    if (!feed.children.length) return 'waiting / empty';
+    return titles.length + ' items: ' + titles.slice(0, 3).map(function (t) { return t.slice(0, 50); }).join(' | ');
+  }
+
+  function watchFeeds(pv) {
+    var started = Date.now();
+    (function tick() {
+      if (pv !== pageViews) return;
+      var feeds = document.querySelectorAll('[data-tb-placement]');
+      var lines = ['Taboola request #' + pv + ' at ' + new Date(started).toLocaleTimeString() +
+        '  (' + location.pathname + ')', 'loader: ' + (window.TRC ? 'loaded' : 'NOT loaded (blocked?)')];
+      Array.prototype.forEach.call(feeds, function (f) { lines.push(f.id + ' -> ' + slotSummary(f)); });
+      debugPanel().textContent = lines.join('\n');
+      if (Date.now() - started < 15000) setTimeout(tick, 1000);
+    })();
   }
 
   window.NexoraTaboola = { render: render };
