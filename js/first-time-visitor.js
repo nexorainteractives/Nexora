@@ -737,13 +737,19 @@
       */
 
   function finishSetup() {
+    // Ignore repeat clicks while the overlay is already fading out.
+    const el = setupEl;
+    if (!el || el.dataset.finishing) return;
+    el.dataset.finishing = 'true';
+    el.style.pointerEvents = 'none';
+
     // Fade out the setup overlay
-    setupEl.style.transition = 'opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
-    setupEl.style.opacity = '0';
+    el.style.transition = 'opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+    el.style.opacity = '0';
 
     setTimeout(() => {
-      setupEl.remove();
-      setupEl = null;
+      el.remove();
+      if (setupEl === el) setupEl = null;
 
       // Show fake loading screen
       showFakeLoader(() => {
