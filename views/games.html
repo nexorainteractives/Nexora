@@ -614,6 +614,24 @@
     <div class="games-hero-fade"></div>
   </div>
 
+  <div id="taboola-below-article-feed-1" style="margin: 0 auto 24px; padding: 0 20px; max-width: 1200px;"></div>
+  <script>
+    (function () {
+      var m = location.pathname.match(/^\/games\/(\d+)\/?$/);
+      var feed = document.getElementById('taboola-below-article-feed-1');
+      var title = document.getElementById('allGamesTitle');
+      // The hero only shows on page 1, so later pages keep the feed under the All Games title.
+      if (m && parseInt(m[1], 10) > 1 && feed && title) title.after(feed);
+    })();
+    window._taboola = window._taboola || [];
+    _taboola.push({
+      mode: 'thumbnails-base-mode',
+      container: 'taboola-below-article-feed-1',
+      placement: 'Below Article Feed 1',
+      target_type: 'mix'
+    });
+  </script>
+
   <!-- Tag Filter Bar -->
   <div class="tag-filter-bar" id="tagFilterBar">
     <div class="tag-filter-inner">
@@ -668,16 +686,6 @@
 
   <div class="content-wrapper">
     <h2 class="section-title" id="allGamesTitle" style="margin: 32px 0 16px; padding: 0 20px;">All Games</h2>
-    <div id="taboola-below-article-feed-1" style="margin: 0 0 24px; padding: 0 20px;"></div>
-    <script>
-      window._taboola = window._taboola || [];
-      _taboola.push({
-        mode: 'thumbnails-base-mode',
-        container: 'taboola-below-article-feed-1',
-        placement: 'Below Article Feed 1',
-        target_type: 'mix'
-      });
-    </script>
     <!-- Game Grid -->
     <div class="grid" id="gameGrid"></div>
   </div>
@@ -1309,7 +1317,7 @@
         if (typeof navigate === 'function') {
           navigate('/loader');
         } else {
-          location.href = '/gameloader.html';
+          location.href = '/loader';
         }
       };
       
@@ -1519,7 +1527,7 @@
           RecentlyPlayedManager.add(game.title);
           if (window.GameStateManager) window.GameStateManager.setAutoplay(false);
           if (typeof navigate === 'function') navigate('/loader');
-          else location.href = '/gameloader.html';
+          else location.href = '/loader';
         };
       }
 
@@ -1942,7 +1950,7 @@
           } else {
             // fallback: try location change if navigate not defined
             try { 
-              location.href = '/gameloader.html'; 
+              location.href = '/loader'; 
             } catch (e) {
               console.error('Navigation failed:', e);
             }
@@ -2125,7 +2133,7 @@
           if (typeof navigate === 'function') {
             navigate('/loader');
           } else {
-            location.href = '/gameloader.html';
+            location.href = '/loader';
           }
         };
         

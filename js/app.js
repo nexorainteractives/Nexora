@@ -12,7 +12,8 @@ const routes = {
 
 // /games/<n> is the games view showing page n (the view reads n from the URL).
 function routeFor(path) {
-  return routes[path] || (/^\/games\/\d+\/?$/.test(path) ? routes['/games'] : undefined);
+  const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  return routes[clean] || (/^\/games\/\d+$/.test(clean) ? routes['/games'] : undefined);
 }
 
 // The shell's static canonical points at '/', so ad scripts see every route as the homepage.
