@@ -693,7 +693,8 @@
   <!-- Pagination -->
   <div class="pagination" id="pagination"></div>
 
-  <div id="taboola-below-article-feed-2" style="margin: 24px auto 32px; padding: 0 20px; max-width: 1200px;"></div>
+  <!-- Repositioned into #gameGrid (after row 3) by placeGridFeed() in initGames for better viewability -->
+  <div id="taboola-below-article-feed-2" style="grid-column: 1 / -1; width: 100%; min-width: 0;"></div>
   <script>
     window._taboola = window._taboola || [];
     _taboola.push({
@@ -1842,9 +1843,37 @@
     });
     
     // render grid with fuzzy-ranked results
+    const GRID_FEED_AFTER_ROWS = 3;
+    let gridFeedEl = null;
+
+    // Keeps the Below Article Feed 2 container inside the grid after N rows, spanning all columns.
+    // Cards are moved around the feed instead of moving the feed, since moving it would reload its ad iframes.
+    function placeGridFeed(grid) {
+      gridFeedEl = gridFeedEl || document.getElementById('taboola-below-article-feed-2');
+      if (!gridFeedEl) return;
+      if (gridFeedEl.parentNode !== grid) grid.insertBefore(gridFeedEl, grid.firstChild);
+      const cards = grid.querySelectorAll('.game-card');
+      const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+      const before = cols * GRID_FEED_AFTER_ROWS;
+      let prev = gridFeedEl;
+      cards.forEach((card, i) => {
+        if (i < before) {
+          grid.insertBefore(card, gridFeedEl);
+        } else {
+          if (prev.nextSibling !== card) grid.insertBefore(card, prev.nextSibling);
+          prev = card;
+        }
+      });
+    }
+    window.addEventListener('resize', debounce(() => {
+      const grid = document.getElementById('gameGrid');
+      if (grid) placeGridFeed(grid);
+    }, 200));
+
     function initGames(filter = "") {
       const grid = document.getElementById("gameGrid");
-      grid.innerHTML = "";
+      gridFeedEl = gridFeedEl || document.getElementById('taboola-below-article-feed-2');
+      Array.from(grid.childNodes).forEach(n => { if (n !== gridFeedEl) grid.removeChild(n); });
 
       // Hide hero, sections & continue-playing on pages beyond the first
       const isFirstPage = currentPage === 1 && !filter.trim() && activeTags.size === 0;
@@ -2013,6 +2042,8 @@
         // Observe card for virtual scrolling
         cardObserver.observe(card);
       });
+
+      placeGridFeed(grid);
       
       // âš¡ Use cached view counts immediately - no async update needed
       if (pageGames.length > 0) {
@@ -2051,7 +2082,7 @@
         const noCard = document.createElement("div");
         noCard.className = "no-results";
         noCard.textContent = `No results for "${filter}"`;
-        grid.appendChild(noCard);
+        grid.insertBefore(noCard, gridFeedEl && gridFeedEl.parentNode === grid ? gridFeedEl : null);
       }
 
       syncUrlToPage(filter);
