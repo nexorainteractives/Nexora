@@ -4,5 +4,4 @@ Disallow: /cgi-bin/
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /admin/
-Disallow: /views/
 Sitemap: https://thenexoraproject.xyz/sitemap.xml

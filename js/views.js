@@ -2,6 +2,8 @@
 let currentViewAssets = [];
 let currentViewScripts = [];
 let currentNavId = 0;
+// Set after the first SPA view mounts so Taboola only gets newPageLoad on subsequent navigations.
+let taboolaNavNotified = false;
 
 // View HTML cache â€” avoids re-fetching the same view HTML on repeat navigation.
 // Cleared when the service worker activates a new version, so users always
@@ -377,7 +379,7 @@ function loadView(file) {
   // Use cached HTML if available, otherwise fetch (cache-bust) and cache
   const fetchPromise = viewCache.has(file) 
     ? Promise.resolve(viewCache.get(file))
-    : fetch('/views/' + file + '?_v=' + (typeof SW_VERSION !== 'undefined' ? SW_VERSION : Date.now())).then(res => {
+    : fetch('/' + file + '?_v=' + (typeof SW_VERSION !== 'undefined' ? SW_VERSION : Date.now())).then(res => {
         if (!res.ok) throw new Error(`View fetch failed: ${res.status}`);
         return res.text();
       }).then(html => {
@@ -491,6 +493,11 @@ function loadView(file) {
           });
         });
       });
+
+      if (window._taboola && taboolaNavNotified) {
+        try { window._taboola.push({ notify: 'newPageLoad', url: location.href }); } catch (e) {}
+      }
+      taboolaNavNotified = true;
 
       loadScriptsSequentially(scripts)
         .then(() => {

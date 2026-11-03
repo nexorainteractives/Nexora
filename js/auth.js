@@ -350,7 +350,7 @@
       if (reloadAfterLogin && cloudData && Object.keys(cloudData).length > 0) {
         // Small delay to show success message before reload
         // Use SPA-aware redirect instead of reload to avoid server resolving
-        // standalone HTML files (e.g. /views/settings.html) instead of the SPA shell
+        // standalone HTML files (e.g. settings.html) instead of the SPA shell
         setTimeout(() => {
           const currentRoute = window.location.pathname;
           window.location.replace('/?route=' + encodeURIComponent(currentRoute));
@@ -627,8 +627,6 @@
       'settings.glow',
       'settings.blur',
       'settings.transforms',
-      'settings.brightness',
-      'settings.contrast',
       'proxServer',
       'firstVisit',
       'nexora_disguise',

@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/css/_tokens.css" />
   <link rel="stylesheet" href="/css/settings.css" />
   <link rel="icon" type="image/png" id="favicon" href="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/logos/nexora-amber.png">
+  <script src="/js/taboola.js?v=4"></script>
 </head>
 <body>
   <div class="settings-root" id="settingsRoot" aria-live="polite">
@@ -42,8 +43,9 @@
         <section id="appearance" class="panel" role="tabpanel">
           <div class="section">
             <h2>Theme</h2>
+            <p class="description">Choose a visual theme for the interface.</p>
 
-            <div class="theme-options subsection" role="list">
+            <div class="theme-options" role="list">
               <button class="theme-option selected" data-value="midnight-amber" role="listitem" aria-pressed="true">Midnight Amber</button>
               <button class="theme-option" data-value="midnight-blueberry" role="listitem" aria-pressed="false">Midnight Blueberry</button>
               <button class="theme-option" data-value="midnight-grape" role="listitem" aria-pressed="false">Midnight Grape</button>
@@ -52,6 +54,7 @@
             <div style="height:12px;"></div>
 
             <h2>Dark/Light Mode</h2>
+            <p class="description">Toggle the global color scheme between dark and light. When enabled, the interface will use the selected dark theme; disable for the light scheme. This preference is saved locally.</p>
 
             <div class="subsection" style="display:flex;flex-direction:column;gap:12px;">
               <div class="row" style="align-items:center; margin:0; gap:16px;">
@@ -74,18 +77,12 @@
 
             <div style="height:16px;"></div>
 
-            <h2>Screen Calibration</h2>
-            <p class="description">Fix a screen that looks too bright or too dark.</p>
-
-            <div class="subsection" id="calibrationMount"></div>
-
-            <div style="height:16px;"></div>
-
             <h2>Performance</h2>
+            <p class="description">Customize visual effects and animations to match your device's performance. Choose a preset or customize individual options.</p>
 
             <div class="subsection">
               <h3 style="margin:0;font-size:15px;color:var(--settings-accent);font-weight:600;">Presets</h3>
-              <p class="description" style="margin-top:6px;">Quick setups for your device.</p>
+              <p class="description" style="margin-top:6px;">Quick performance configurations optimized for different use cases.</p>
 
               <div class="performance-presets" role="list" style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
                 <button class="performance-preset-btn" data-preset="fast" role="listitem" aria-pressed="false">
@@ -114,12 +111,13 @@
               <div style="height:16px;"></div>
 
               <h3 style="margin:0;font-size:15px;color:var(--settings-accent);font-weight:600;">Custom Options</h3>
+              <p class="description" style="margin-top:6px;">Fine-tune individual performance settings to your preference.</p>
 
               <div style="display:flex;flex-direction:column;gap:16px;margin-top:12px;">
                 <div class="row" style="align-items:center; margin:0; gap:16px; justify-content:space-between;">
                   <div style="flex:1;">
                     <div style="font-weight: 600; color: var(--settings-accent); font-size: 15px;">Particle Effects</div>
-                    <div class="description" style="margin-top:4px;">Floating particles in the background</div>
+                    <div class="description" style="margin-top:4px;">Animated particle effects in the background</div>
                   </div>
                   <div class="toggle" tabindex="0" role="switch" aria-checked="true" id="particlesToggle" aria-label="Toggle particle effects">
                     <input id="particlesToggleInput" type="checkbox" aria-hidden="true" />
@@ -132,7 +130,7 @@
                 <div class="row" style="align-items:center; margin:0; gap:16px; justify-content:space-between;">
                   <div style="flex:1;">
                     <div style="font-weight: 600; color: var(--settings-accent); font-size: 15px;">Mouse Highlight Tracking</div>
-                    <div class="description" style="margin-top:4px;">Glow that follows your cursor</div>
+                    <div class="description" style="margin-top:4px;">Interactive glow effects that follow your cursor</div>
                   </div>
                   <div class="toggle" tabindex="0" role="switch" aria-checked="true" id="mouseTrackingToggle" aria-label="Toggle mouse tracking">
                     <input id="mouseTrackingInput" type="checkbox" aria-hidden="true" />
@@ -145,7 +143,7 @@
                 <div class="row" style="align-items:center; margin:0; gap:16px; justify-content:space-between;">
                   <div style="flex:1;">
                     <div style="font-weight: 600; color: var(--settings-accent); font-size: 15px;">Animations</div>
-                    <div class="description" style="margin-top:4px;">Smooth transitions</div>
+                    <div class="description" style="margin-top:4px;">Smooth transitions and entrance animations</div>
                   </div>
                   <div class="toggle" tabindex="0" role="switch" aria-checked="true" id="animationsToggle" aria-label="Toggle animations">
                     <input id="animationsInput" type="checkbox" aria-hidden="true" />
@@ -158,7 +156,7 @@
                 <div class="row" style="align-items:center; margin:0; gap:16px; justify-content:space-between;">
                   <div style="flex:1;">
                     <div style="font-weight: 600; color: var(--settings-accent); font-size: 15px;">Glow Effects</div>
-                    <div class="description" style="margin-top:4px;">Glowing shadows and accents</div>
+                    <div class="description" style="margin-top:4px;">Luminous shadows and accent glows</div>
                   </div>
                   <div class="toggle" tabindex="0" role="switch" aria-checked="true" id="glowToggle" aria-label="Toggle glow effects">
                     <input id="glowInput" type="checkbox" aria-hidden="true" />
@@ -171,8 +169,8 @@
                 <div class="row" id="blurRow" style="align-items:center; margin:0; gap:16px; justify-content:space-between;">
                   <div style="flex:1;">
                     <div style="font-weight: 600; color: var(--settings-accent); font-size: 15px;">Backdrop Blur</div>
-                    <div class="description" style="margin-top:4px;">Frosted glass effect</div>
-                    <div id="blurEdgeNote" style="display:none;margin-top:5px;font-size:12px;color:var(--settings-muted,#888);">Disabled on Microsoft Edge - Not supported</div>
+                    <div class="description" style="margin-top:4px;">Frosted glass background blur effects</div>
+                    <div id="blurEdgeNote" style="display:none;margin-top:5px;font-size:12px;color:var(--settings-muted,#888);">Disabled on Microsoft Edge — not supported.</div>
                   </div>
                   <div class="toggle" tabindex="0" role="switch" aria-checked="true" id="blurToggle" aria-label="Toggle backdrop blur">
                     <input id="blurInput" type="checkbox" aria-hidden="true" />
@@ -185,7 +183,7 @@
                 <div class="row" style="align-items:center; margin:0; gap:16px; justify-content:space-between;">
                   <div style="flex:1;">
                     <div style="font-weight: 600; color: var(--settings-accent); font-size: 15px;">Hover Transforms</div>
-                    <div class="description" style="margin-top:4px;">Lift effect on hover</div>
+                    <div class="description" style="margin-top:4px;">Scale and lift effects on hover interactions</div>
                   </div>
                   <div class="toggle" tabindex="0" role="switch" aria-checked="true" id="transformsToggle" aria-label="Toggle hover transforms">
                     <input id="transformsInput" type="checkbox" aria-hidden="true" />
@@ -202,6 +200,7 @@
         <section id="cloaking" class="panel" role="tabpanel" hidden>
           <div class="section">
             <h2>About:Blank</h2>
+            <p class="description">Prevents others from seeing your screen and hides this site from browser history.</p>
             
             <div class="subsection" style="display:flex;flex-direction:column;gap:12px;">
               <div class="row" style="align-items:center; margin:0;">
@@ -209,33 +208,22 @@
                   <input id="aboutToggleInput" type="checkbox" aria-hidden="true" />
                   <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb" aria-hidden="true"></span></span>
                 </div>
-                <label for="aboutToggleInput" style="margin-left:12px;cursor:pointer;font-weight:600;color:var(--settings-accent);">Auto-Cloak</label>
               </div>
-              <p class="description" style="margin:0;">Always open Nexora in about:blank and send this tab to your disguise site.</p>
+              <div id="auto-cloak-status" style="margin-top:12px;padding:12px;border-radius:8px;background:var(--settings-panel-2);display:none;">
+                <p style="margin:0;color:var(--settings-accent);font-weight:600;">✓ Auto-Cloaking Active</p>
+                <p class="description" style="margin:6px 0 0 0;">The next time you visit this site's URL, it will automatically open in about:blank.</p>
+              </div>
             </div>
 
             <div style="height:16px;"></div>
 
-            <div id="openAboutSection">
-              <h2>Open in About:Blank</h2>
-              <p class="description">Open Nexora in about:blank once, without auto-cloaking.</p>
-              <div class="subsection" style="display:flex;align-items:center;justify-content:flex-start;">
-                <div class="row" style="margin:0;">
-                  <button id="openAboutBtn" class="uptime-btn" type="button" aria-label="Open in about:blank">
-                    <span>Open</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                  </button>
-                </div>
-              </div>
+            <div class="subsection">
+              <h2 class="tab-appearance-heading">Tab Disguise</h2>
+              <p class="description" style="margin-top:6px;">Choose which educational site to disguise as. When auto-cloaking is enabled, the original tab will redirect to this site.</p>
 
-              <div style="height:16px;"></div>
-            </div>
-
-            <h2>Tab Disguise</h2>
-
-            <div class="subsection" style="display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;">
-              <div style="flex:0 1 auto;min-width:0;">
-                <select id="disguiseSelect" class="theme-option" style="min-width:240px;" aria-label="Select a disguise">
+              <div style="margin-top:8px;">
+                <label for="disguiseSelect" class="description" style="display:block;margin-bottom:8px;">Select a disguise</label>
+                <select id="disguiseSelect" class="theme-option" style="min-width:240px;">
                   <option value="">(None)</option>
                   <option value="Clever">Clever</option>
                   <option value="Google Classroom">Google Classroom</option>
@@ -247,52 +235,53 @@
                   <option value="Quizlet">Quizlet</option>
                   <option value="Khan Academy">Khan Academy</option>
                 </select>
-                <div id="disguise-locked-note" class="hidden-note" aria-hidden="true" style="display:none;">You will now be auto-redirected to a about:blank tab.</div>
+                <div id="disguise-locked-note" class="hidden-note" aria-hidden="true" style="display:none;">This disguise is active. When auto-cloaking is enabled, you'll be redirected to this site.</div>
               </div>
 
-              <div id="disguise-preview" style="flex:1 1 220px;min-width:0;display:flex;gap:12px;align-items:center;">
-                <div id="disguise-badge" aria-hidden="true" style="flex:0 0 auto;width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--settings-panel-2);"></div>
-                <div style="min-width:0;">
+              <div id="disguise-preview" style="margin-top:12px; display:flex;gap:12px;align-items:center;">
+                <div id="disguise-badge" aria-hidden="true" style="width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--settings-panel-2);"></div>
+                <div>
                   <div id="disguise-title" style="font-weight:700;font-size:15px;color:var(--settings-accent);">No disguise</div>
-                  <div id="disguise-sub" class="description" style="margin-top:4px;">Your tab looks normal.</div>
+                  <div id="disguise-sub" class="description" style="margin-top:6px;">Your tab will keep the current title and favicon.</div>
+                  <div style="margin-top:8px; display:flex; gap:12px; align-items:center;">
+                  </div>
                 </div>
               </div>
             </div>
 
             <div style="height:16px;"></div>
 
-            <h2>Panic Button</h2>
-
             <div class="subsection">
-              <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">
-                <div style="flex:1 1 240px;min-width:0;">
-                  <label for="panicKeyInput" class="description" style="display:block;margin-bottom:8px;">Keybind</label>
-                  <input 
-                    id="panicKeyInput" 
-                    type="text" 
-                    placeholder="Click and press your key combination" 
-                    readonly
-                    class="theme-option" 
-                    style="width:100%;box-sizing:border-box;cursor:pointer;user-select:none;"
-                  />
-                  <button id="clearPanicKey" class="blank-link" style="margin-top:8px;display:inline-block;background:transparent;border:1px solid var(--settings-accent);color:var(--settings-accent);">Clear Keybind</button>
-                </div>
+              <h2 class="tab-appearance-heading">Panic Button</h2>
+              <p class="description" style="margin-top:6px;">Set a keybind to instantly redirect to a safe URL. Useful for quickly switching tabs when someone approaches.</p>
 
-                <div style="flex:1 1 280px;min-width:0;">
-                  <label for="panicUrlInput" class="description" style="display:block;margin-bottom:8px;">Redirect URL</label>
-                  <input 
-                    id="panicUrlInput" 
-                    type="url" 
-                    placeholder="https://classroom.google.com" 
-                    class="theme-option" 
-                    style="width:100%;box-sizing:border-box;"
-                  />
-                </div>
+              <div style="margin-top:12px;">
+                <label for="panicKeyInput" class="description" style="display:block;margin-bottom:8px;">Keybind (e.g., Escape, Space, or key combination)</label>
+                <input 
+                  id="panicKeyInput" 
+                  type="text" 
+                  placeholder="Click and press your key combination" 
+                  readonly
+                  class="theme-option" 
+                  style="min-width:240px;cursor:pointer;user-select:none;"
+                />
+                <button id="clearPanicKey" class="blank-link" style="margin-top:8px;display:inline-block;background:transparent;border:1px solid var(--settings-accent);color:var(--settings-accent);">Clear Keybind</button>
+              </div>
+
+              <div style="margin-top:12px;">
+                <label for="panicUrlInput" class="description" style="display:block;margin-bottom:8px;">Redirect URL</label>
+                <input 
+                  id="panicUrlInput" 
+                  type="url" 
+                  placeholder="https://classroom.google.com" 
+                  class="theme-option" 
+                  style="min-width:360px;"
+                />
               </div>
 
               <div id="panic-status" style="margin-top:12px;padding:12px;border-radius:8px;background:var(--settings-panel-2);display:none;">
                 <p style="margin:0;color:var(--settings-accent);font-weight:600;">✓ Panic Button Active</p>
-                <p class="description" style="margin:6px 0 0 0;">Press <span id="panic-key-display" style="font-weight:600;color:var(--settings-accent);"></span> to use it.</p>
+                <p class="description" style="margin:6px 0 0 0;">Press <span id="panic-key-display" style="font-weight:600;color:var(--settings-accent);"></span> to instantly redirect.</p>
               </div>
             </div>
           </div>
@@ -303,7 +292,8 @@
             <h2>Legal</h2>
             <p class="description">Policies and links related to privacy and cookies for this project.</p>
 
-            <div class="partner-list">
+            <div class="subsection" style="padding:10px;">
+              <div class="partner-list">
                 <div class="policy-block" role="region" aria-labelledby="terms-title">
                   <div class="policy-info">
                     <p id="terms-title" class="policy-title">Terms of Use</p>
@@ -368,14 +358,19 @@
                     </a>
                   </div>
                 </div>
+              </div>
             </div>
           </div>
 
           <div class="section">
-            <h2 id="contact-us-title">Contact Us</h2>
-            <p class="description">Reach the right team directly by email.</p>
+            <div class="subsection" style="padding:10px;">
+              <div class="partners-block" role="region" aria-labelledby="contact-us-title">
+                <div class="partners-info">
+                  <p id="contact-us-title" class="policy-title">Contact Us</p>
+                  <p class="description" style="margin-top:6px;">Reach the right team directly by email.</p>
+                </div>
 
-            <div class="partner-list" role="region" aria-labelledby="contact-us-title">
+                <div class="partner-list">
                 <div class="policy-block" role="region" aria-labelledby="contact-legal-title">
                   <div class="policy-info">
                     <p id="contact-legal-title" class="policy-title">Legal</p>
@@ -459,14 +454,20 @@
                     </a>
                   </div>
                 </div>
+                </div>
+              </div>
             </div>
           </div>
 
           <div class="section">
-            <h2 id="dmca-heading-title">DMCA</h2>
-            <p class="description">Report copyright infringement or submit a takedown request.</p>
+            <div class="subsection" style="padding:10px;">
+              <div class="partners-block" role="region" aria-labelledby="dmca-heading-title">
+                <div class="partners-info">
+                  <p id="dmca-heading-title" class="policy-title">DMCA</p>
+                  <p class="description" style="margin-top:6px;">Report copyright infringement or submit a takedown request.</p>
+                </div>
 
-            <div class="partner-list" role="region" aria-labelledby="dmca-heading-title">
+                <div class="partner-list">
                 <div class="policy-block" role="region" aria-labelledby="dmca-contact-title" style="align-items:center;">
                   <div class="policy-info">
                     <p id="dmca-contact-title" class="policy-title">Submit a DMCA Request</p>
@@ -479,88 +480,110 @@
                     </a>
                   </div>
                 </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
         <section id="misc" class="panel" role="tabpanel" hidden>
           <div class="section">
-            <h2 id="credits-title">Credits</h2>
-            <div class="partner-list" role="region" aria-labelledby="credits-title">
-              <div class="partner-item" role="group" aria-label="justanorangee">
-                <div class="partner-info">
-                  <div class="partner-logo" aria-hidden="true">
-                    <img src="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/credits/justanorangee.png" alt="" loading="lazy" decoding="async" class="favicon-thumb" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
-                  </div>
-                  <div class="partner-name credit-name">justanorangee</div>
+            <h2>Misc</h2>
+            <p class="description">Utility links and tools related to this project.</p>
+
+            <div class="subsection" style="padding:10px;">
+              <h3 style="margin:0;font-size:15px;color:var(--primary-accent);font-weight:600;">Credits</h3>
+              <p class="description" style="margin-top:6px;">People who contributed to this project.</p>
+              <div class="credit-list" style="display:flex; gap:12px; flex-wrap:wrap;">
+                <div class="credit-card" style="display:flex; flex-direction:column; align-items:center; text-align:center; width:120px;">
+                  <img src="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/credits/justanorangee.png" alt="Owner and Developer" loading="lazy" decoding="async" style="width:80px; height:80px; border-radius:50%; object-fit:cover;">
+                  <div style="font-weight:600; margin-top:8px;">justanorangee</div>
+                  <div class="description" style="margin-top:4px; font-size:14px;">Owner and developer.</div>
                 </div>
               </div>
             </div>
 
-            <div style="height:16px;"></div>
+            <div style="height:12px;"></div>
 
-            <h2 id="socials-title">Socials</h2>
-            <div class="partner-list" role="region" aria-labelledby="socials-title">
-              <div class="discord-block" role="region" aria-labelledby="discord-title">
-                <div class="discord-info">
-                  <p id="discord-title" class="discord-title">Discord</p>
-                  <p class="discord-desc">Updates, support and chat.</p>
+            <div class="subsection" style="padding:10px;">
+              <div class="partners-block" role="region" aria-labelledby="socials-title">
+                <div class="partners-info">
+                  <p id="socials-title" class="policy-title">Socials</p>
+                  <p class="description" style="margin-top:6px;">Follow and connect with the Nexora community.</p>
                 </div>
-                <div class="discord-actions">
-                  <a class="discord-btn" role="button" href="https://discord.gg/Xk4tSPezEU" target="_blank" rel="noopener noreferrer" aria-label="Open Discord">
+
+                <div class="partner-list">
+                  <div class="discord-block" role="region" aria-labelledby="discord-title">
+                    <div class="discord-info">
+                      <p id="discord-title" class="discord-title">Discord</p>
+                      <p class="discord-desc">Join the community on Discord for updates, support, and discussion with other users and contributors.</p>
+                    </div>
+                    <div class="discord-actions">
+                      <a class="discord-btn" role="button" href="https://discord.gg/Xk4tSPezEU" target="_blank" rel="noopener noreferrer" aria-label="Open Discord">
+                        <span>Open</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div class="discord-block" role="region" aria-labelledby="tiktok-title">
+                    <div class="discord-info">
+                      <p id="tiktok-title" class="discord-title">TikTok</p>
+                      <p class="discord-desc">Follow Nexora on TikTok for clips, updates, and more.</p>
+                    </div>
+                    <div class="discord-actions">
+                      <a class="discord-btn" role="button" href="https://www.tiktok.com/@nexoraunblocked" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok">
+                        <span>Open</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:12px;"></div>
+
+            <div class="subsection" style="padding:10px;">
+              <div class="partners-block" role="region" aria-labelledby="partners-title">
+                <div class="partners-info">
+                  <p id="partners-title" class="policy-title">Partners</p>
+                  <p class="description" style="margin-top:6px;">Projects that collaborate with or support this project.</p>
+                </div>
+
+                <div class="partner-list">
+                  <div class="partner-item" role="group" aria-label="Partner T9 OS">
+                    <div class="partner-info">
+                      <div class="partner-logo" aria-hidden="true">
+                        <img src="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/partners/t9os.png" alt="" class="favicon-thumb" style="width:36px;height:36px;border-radius:6px;">
+                      </div>
+                      <div>
+                        <div class="partner-name">T9 OS</div>
+                        <div class="partner-desc">An operating system with games and more.</div>
+                      </div>
+                    </div>
+                    <div>
+                      <a class="policy-btn" role="button" href="https://t9os.space/" target="_blank" rel="noopener noreferrer" aria-label="Open T9 OS">Visit</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:12px;"></div>
+
+            <div class="subsection" style="padding:10px;">
+              <div class="uptime-block" role="region" aria-labelledby="uptime-title">
+                <div class="uptime-info">
+                  <p id="uptime-title" class="uptime-title">Uptime</p>
+                  <p class="uptime-desc">Open the project's uptime status page to view current availability, incidents, and historical uptime metrics.</p>
+                </div>
+                <div class="uptime-actions">
+                  <a class="uptime-btn" role="button" href="https://nexora.betteruptime.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Uptime">
                     <span>Open</span>
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
                   </a>
                 </div>
-              </div>
-
-              <div class="discord-block" role="region" aria-labelledby="tiktok-title">
-                <div class="discord-info">
-                  <p id="tiktok-title" class="discord-title">TikTok</p>
-                  <p class="discord-desc">Clips and updates.</p>
-                </div>
-                <div class="discord-actions">
-                  <a class="discord-btn" role="button" href="https://www.tiktok.com/@nexoraunblocked" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok">
-                    <span>Open</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <div style="height:16px;"></div>
-
-            <h2 id="partners-title">Partners</h2>
-            <div class="partner-list" role="region" aria-labelledby="partners-title">
-              <div class="partner-item" role="group" aria-label="Partner T9 OS">
-                <div class="partner-info">
-                  <div class="partner-logo" aria-hidden="true">
-                    <img src="https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/partners/t9os.png" alt="" class="favicon-thumb" style="width:36px;height:36px;border-radius:6px;">
-                  </div>
-                  <div>
-                    <div class="partner-name">T9 OS</div>
-                    <div class="partner-desc">An operating system with games and more.</div>
-                  </div>
-                </div>
-                <div>
-                  <a class="policy-btn" role="button" href="https://t9os.space/" target="_blank" rel="noopener noreferrer" aria-label="Open T9 OS">Visit</a>
-                </div>
-              </div>
-            </div>
-
-            <div style="height:16px;"></div>
-
-            <h2 id="uptime-heading">Uptime</h2>
-            <div class="uptime-block" role="region" aria-labelledby="uptime-title">
-              <div class="uptime-info">
-                <p id="uptime-title" class="uptime-title">Open Uptime Page</p>
-                <p class="uptime-desc">Check if Nexora is down.</p>
-              </div>
-              <div class="uptime-actions">
-                <a class="uptime-btn" role="button" href="https://nexora.betteruptime.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Uptime">
-                  <span>Open</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
-                </a>
               </div>
             </div>
 

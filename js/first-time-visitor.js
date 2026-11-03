@@ -40,7 +40,7 @@
     "Khan Academy": "https://www.khanacademy.org/"
   };
 
-  const TOTAL_STEPS = 6;
+  const TOTAL_STEPS = 5;
 
   /*  State  */
   let currentStep = 0;
@@ -184,7 +184,6 @@
       */
 
   function buildSetupShell() {
-    if (window.NexoraCalibration) window.NexoraCalibration.ensureStyles();
     setupEl = document.createElement('div');
     setupEl.id = 'nexora-setup';
 
@@ -343,47 +342,13 @@
     currentStep = step;
     updateFill(step);
     switch (step) {
-      case 0: transitionCard(buildCalibrationCard); break;
-      case 1: transitionCard(buildDisguiseCard); break;
-      case 2: transitionCard(buildCloakingCard); break;
-      case 3: transitionCard(buildPanicCard); break;
-      case 4: transitionCard(buildCookieCard); break;
-      case 5: transitionCard(buildAgeCard); break;
+      case 0: transitionCard(buildDisguiseCard); break;
+      case 1: transitionCard(buildCloakingCard); break;
+      case 2: transitionCard(buildPanicCard); break;
+      case 3: transitionCard(buildCookieCard); break;
+      case 4: transitionCard(buildAgeCard); break;
       default: break;
     }
-  }
-
-  /* 
-     STEP 0  SCREEN CALIBRATION
-      */
-
-  function buildCalibrationCard() {
-    const card = document.createElement('div');
-    card.className = 'setup-card';
-
-    const header = document.createElement('div');
-    header.innerHTML = `
-      <h2>Calibrate your screen</h2>
-      <p class="subtitle">Every screen is different. If Nexora looks way too bright or too dark, fix it here. You can change this later in Settings.</p>
-    `;
-    card.appendChild(header);
-
-    if (window.NexoraCalibration) {
-      const panel = window.NexoraCalibration.createPanel({ compact: true });
-      panel.classList.add('setup-calibration');
-      card.appendChild(panel);
-    }
-
-    const actions = document.createElement('div');
-    actions.className = 'setup-actions';
-    const nextBtn = document.createElement('button');
-    nextBtn.className = 'setup-btn-primary';
-    nextBtn.textContent = 'Next';
-    nextBtn.addEventListener('click', () => goToStep(1));
-    actions.appendChild(nextBtn);
-    card.appendChild(actions);
-
-    return card;
   }
 
   /* 
@@ -424,11 +389,6 @@
 
     const actions = document.createElement('div');
     actions.className = 'setup-actions';
-    const backBtn = document.createElement('button');
-    backBtn.className = 'setup-btn-secondary';
-    backBtn.textContent = 'Back';
-    backBtn.addEventListener('click', () => goToStep(0));
-    actions.appendChild(backBtn);
     const nextBtn = document.createElement('button');
     nextBtn.className = 'setup-btn-primary';
     nextBtn.textContent = 'Next';
@@ -436,7 +396,7 @@
     nextBtn.addEventListener('click', () => {
       if (selectedDisguise) {
         applyDisguise(selectedDisguise);
-        goToStep(2);
+        goToStep(1);
       }
     });
     actions.appendChild(nextBtn);
@@ -486,10 +446,10 @@
       }));
       const back = card.querySelector('#cloak-back');
       const next = card.querySelector('#cloak-next');
-      if (back) back.addEventListener('click', () => goToStep(1));
+      if (back) back.addEventListener('click', () => goToStep(0));
       if (next) next.addEventListener('click', () => {
         applyCloakingSetting(selectedCloakingOption === 'enabled');
-        goToStep(3);
+        goToStep(2);
       });
     }, 0);
 
@@ -563,11 +523,11 @@
 
       const back = card.querySelector('#panic-back');
       const skip = card.querySelector('#panic-skip');
-      if (back) back.addEventListener('click', () => goToStep(2));
-      if (skip) skip.addEventListener('click', () => goToStep(4));
+      if (back) back.addEventListener('click', () => goToStep(1));
+      if (skip) skip.addEventListener('click', () => goToStep(3));
       if (nextBtn) nextBtn.addEventListener('click', () => {
         applyPanicSettings(selectedPanicKey, panicUrlValue);
-        goToStep(4);
+        goToStep(3);
       });
     }, 0);
 
@@ -633,12 +593,12 @@
           onDone();
         });
       } else {
-        if (back) back.addEventListener('click', () => goToStep(3));
+        if (back) back.addEventListener('click', () => goToStep(2));
         if (next) next.addEventListener('click', () => {
           const accepted = selectedCookieOption === 'accept';
           if (window.NexoraCMP) window.NexoraCMP.record(accepted, { page: 'first-time-setup' });
           applyCookieConsent(accepted);
-          goToStep(5);
+          goToStep(4);
         });
       }
     }, 0);
@@ -664,7 +624,7 @@
     setTimeout(() => {
       const back = card.querySelector('#age-back');
       const fin = card.querySelector('#age-finish');
-      if (back) back.addEventListener('click', () => goToStep(4));
+      if (back) back.addEventListener('click', () => goToStep(3));
       if (fin) fin.addEventListener('click', () => {
         markAsVisited();
         updateFill(TOTAL_STEPS);
@@ -737,19 +697,13 @@
       */
 
   function finishSetup() {
-    // Ignore repeat clicks while the overlay is already fading out.
-    const el = setupEl;
-    if (!el || el.dataset.finishing) return;
-    el.dataset.finishing = 'true';
-    el.style.pointerEvents = 'none';
-
     // Fade out the setup overlay
-    el.style.transition = 'opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
-    el.style.opacity = '0';
+    setupEl.style.transition = 'opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+    setupEl.style.opacity = '0';
 
     setTimeout(() => {
-      el.remove();
-      if (setupEl === el) setupEl = null;
+      setupEl.remove();
+      setupEl = null;
 
       // Show fake loading screen
       showFakeLoader(() => {

@@ -1,4 +1,4 @@
-*, *::before, *::after { box-sizing: border-box; }
+﻿*, *::before, *::after { box-sizing: border-box; }
 
 html, body {
   margin: 0;
@@ -72,7 +72,7 @@ body.view-home #home-bg-visuals {
 .home-content {
   display: flex;
   flex-direction: column;
-  max-width: 600px;
+  max-width: 520px;
   z-index: 5;
   pointer-events: auto;
 }
@@ -152,7 +152,7 @@ body.view-home #home-bg-visuals {
   font-size: 1.05rem;
   color: var(--muted-local);
   line-height: 1.65;
-  max-width: 100%;
+  max-width: 420px;
   margin: 0 0 32px 0;
   opacity: 0;
   animation: homeFadeIn 0.7s 0.2s ease-out forwards;
@@ -258,7 +258,6 @@ body.view-home #home-bg-visuals {
   display: flex;
   gap: 8px;
   flex-wrap: nowrap;
-  width: max-content;
   margin-top: 20px;
   margin-bottom: 24px;
   opacity: 0;
@@ -275,7 +274,6 @@ body.view-home #home-bg-visuals {
   font-size: 0.82rem;
   font-weight: 600;
   font-family: inherit;
-  white-space: nowrap;
   color: var(--text-local);
   background: color-mix(in srgb, var(--surface-local) 50%, rgba(255,255,255,0.02));
   border: 1px solid rgba(255,255,255,0.06);
@@ -556,7 +554,7 @@ html.performance-fast .home-card:hover {
   .home-visuals { width: clamp(200px, 34vw, 550px); right: 2%; opacity: 0.6; }
   .home-layout { padding: 0 5%; }
   .home-content { max-width: 480px; }
-  .home-desc { font-size: 1rem; }
+  .home-desc { font-size: 1rem; max-width: 400px; }
   #home-bg-visuals { left: 80px; }
   .sidebar:hover ~ #home-bg-visuals { left: 235px; }
 }
@@ -567,7 +565,7 @@ html.performance-fast .home-card:hover {
   .home-layout { padding: 0 4%; }
   .home-content { max-width: 440px; }
   .home h1 { font-size: clamp(2rem, 4.5vw, 3.2rem); }
-  .home-desc { font-size: 0.95rem; margin-bottom: 24px; }
+  .home-desc { font-size: 0.95rem; max-width: 380px; margin-bottom: 24px; }
   .home-cta { padding: 13px 28px; font-size: 0.95rem; }
   .home-links { gap: 6px; }
   .home-link { padding: 8px 12px; font-size: 0.78rem; }
@@ -590,9 +588,9 @@ html.performance-fast .home-card:hover {
   .home-col.home-c3 { display: none; }
   .home-content { max-width: 400px; }
   .home h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
-  .home-desc { font-size: 0.9rem; margin-bottom: 20px; }
+  .home-desc { font-size: 0.9rem; max-width: 360px; margin-bottom: 20px; }
   .home-cta { padding: 12px 24px; font-size: 0.9rem; border-radius: 12px; }
-  .home-links { flex-wrap: wrap; gap: 6px; width: auto; }
+  .home-links { flex-wrap: wrap; gap: 6px; }
   .home-link { padding: 7px 10px; font-size: 0.75rem; }
   .home-link svg { width: 13px; height: 13px; }
   .home-social-link { width: 30px; height: 30px; }

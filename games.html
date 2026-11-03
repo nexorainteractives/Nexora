@@ -556,6 +556,7 @@
     body.games-paged #scrollableSections,
     body.games-paged #yourFavoritesSection { display: none !important; }
   </style>
+  <script src="/js/taboola.js?v=4"></script>
 </head>
 <body>
 
@@ -667,12 +668,34 @@
 
   <div class="content-wrapper">
     <h2 class="section-title" id="allGamesTitle" style="margin: 32px 0 16px; padding: 0 20px;">All Games</h2>
+    <div id="taboola-below-article-feed-1" style="margin: 0 0 24px; padding: 0 20px;"></div>
+    <script>
+      window._taboola = window._taboola || [];
+      _taboola.push({
+        mode: 'thumbnails-base-mode',
+        container: 'taboola-below-article-feed-1',
+        placement: 'Below Article Feed 1',
+        target_type: 'mix'
+      });
+    </script>
     <!-- Game Grid -->
     <div class="grid" id="gameGrid"></div>
   </div>
 
   <!-- Pagination -->
   <div class="pagination" id="pagination"></div>
+
+  <div id="taboola-below-article-feed-2" style="margin: 24px auto 32px; padding: 0 20px; max-width: 1200px;"></div>
+  <script>
+    window._taboola = window._taboola || [];
+    _taboola.push({
+      mode: 'thumbnails-base-mode',
+      container: 'taboola-below-article-feed-2',
+      placement: 'Below Article Feed 2',
+      target_type: 'mix'
+    });
+    _taboola.push({ flush: true });
+  </script>
 
   <!-- Your Favorites Section -->
   <div class="game-section glass-section" id="yourFavoritesSection" style="display: none; margin: 32px auto; max-width: 1200px; width: calc(100% - 40px);">
@@ -713,20 +736,6 @@
     const STATS_TIMESTAMP_KEY = 'nexora_statsTimestamp';
     const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes â€” view counts don't need to be fresher
     
-    // jsDelivr 403s cold files from the Nexora-Assets repo (over its 50 MB package limit); GitHub raw serves them.
-    const JSD_ASSETS = 'https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/';
-    const RAW_ASSETS = 'https://raw.githubusercontent.com/nexorainteractives/Nexora-Assets/main/';
-    const THUMB_PLACEHOLDER = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23555%22 d=%22M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z%22/%3E%3C/svg%3E';
-    window.nexoraThumbFallback = function (img) {
-      const src = img.getAttribute('src') || '';
-      if (src.startsWith(JSD_ASSETS)) {
-        img.src = RAW_ASSETS + src.slice(JSD_ASSETS.length);
-      } else if (!src.startsWith('data:')) {
-        img.style.background = 'var(--surface-2,#23232b)';
-        img.src = THUMB_PLACEHOLDER;
-      }
-    };
-
     function pageFromPath() {
       const m = location.pathname.match(/^\/games\/(\d+)\/?$/);
       return m ? parseInt(m[1], 10) : null;
@@ -1262,7 +1271,7 @@
       const card = document.createElement('div');
       card.className = 'section-game-card';
       card.innerHTML = `
-        <img class="game-thumbnail" src="${game.thumbnail || ''}" alt="${game.title || ''}" loading="lazy" decoding="async" onerror="nexoraThumbFallback(this)" />
+        <img class="game-thumbnail" src="${game.thumbnail || ''}" alt="${game.title || ''}" loading="lazy" decoding="async" onerror="this.style.background='var(--surface-2,#23232b)';this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23555%22 d=%22M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z%22/%3E%3C/svg%3E'" />
         ${isFavorite ? '<div class="favorite-badge"><i class="fas fa-heart"></i></div>' : ''}
         <div class="game-info">
           <div class="game-name">${game.title || 'Unknown'}</div>
@@ -1300,7 +1309,7 @@
         if (typeof navigate === 'function') {
           navigate('/loader');
         } else {
-          location.href = '/loader';
+          location.href = '/gameloader.html';
         }
       };
       
@@ -1510,7 +1519,7 @@
           RecentlyPlayedManager.add(game.title);
           if (window.GameStateManager) window.GameStateManager.setAutoplay(false);
           if (typeof navigate === 'function') navigate('/loader');
-          else location.href = '/loader';
+          else location.href = '/gameloader.html';
         };
       }
 
@@ -1685,37 +1694,13 @@
       return !!(filter || '').trim() || activeTags.size > 0 || currentFilter !== 'all';
     }
 
-    function scrollGamesToTop(behavior = 'smooth') {
+    function scrollGamesToTop() {
       const appEl = document.getElementById('app');
       if (appEl && typeof appEl.scrollTo === 'function') {
-        appEl.scrollTo({ top: 0, behavior });
+        appEl.scrollTo({ top: 0, behavior: 'smooth' });
       }
-      window.scrollTo({ top: 0, behavior });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
-    // Warm the browser cache with the next page's thumbnails so switching shows them instantly.
-    let prefetchHandle = null;
-    function prefetchPageThumbs(page) {
-      const start = (page - 1) * GAMES_PER_PAGE;
-      const games = filteredGames.slice(start, start + 36);
-      if (!games.length) return;
-      const idle = window.requestIdleCallback || (cb => setTimeout(cb, 300));
-      const cancel = window.cancelIdleCallback || clearTimeout;
-      if (prefetchHandle) cancel(prefetchHandle);
-      prefetchHandle = idle(() => {
-        prefetchHandle = null;
-        games.forEach(cand => {
-          if (!cand.game.thumbnail) return;
-          const img = new Image();
-          img.decoding = 'async';
-          img.onerror = () => window.nexoraThumbFallback(img);
-          img.src = cand.game.thumbnail;
-        });
-      });
-    }
-    registerCleanup(() => {
-      if (prefetchHandle) (window.cancelIdleCallback || clearTimeout)(prefetchHandle);
-    });
 
     // Keep the URL honest when a filter or clamping changes which page is shown.
     function syncUrlToPage(filter) {
@@ -1733,20 +1718,13 @@
       const nextPage = Math.max(1, Math.min(page, Math.max(totalPages, 1)));
       if (nextPage === currentPage) return;
 
-      currentPage = nextPage;
-
-      // Plain list: switch in place but record a real page view at /games/<n> for GA.
+      // Plain list: load /games/<n> as a real page so Taboola serves that page fresh ads.
       if (!filtersActive(getSearchValue())) {
-        history.pushState(history.state, '', nextPage === 1 ? '/games' : '/games/' + nextPage);
-        if (typeof syncCanonical === 'function') syncCanonical();
-        if (typeof gtag === 'function') {
-          gtag('event', 'page_view', { page_location: location.origin + location.pathname });
-        }
-        initGames('');
-        scrollGamesToTop('auto');
+        window.location.assign('/games/' + nextPage);
         return;
       }
 
+      currentPage = nextPage;
       scrollGamesToTop();
       initGames(getSearchValue());
     }
@@ -1964,7 +1942,7 @@
           } else {
             // fallback: try location change if navigate not defined
             try { 
-              location.href = '/loader'; 
+              location.href = '/gameloader.html'; 
             } catch (e) {
               console.error('Navigation failed:', e);
             }
@@ -1972,17 +1950,10 @@
         };
 
         const img   = document.createElement("img");
-        img.alt     = game.title;
-        img.decoding = "async";
-        // First rows are above the fold; let them jump the queue instead of waiting on lazy-load.
-        if (index < 18) {
-          img.loading = "eager";
-          img.fetchPriority = "high";
-        } else {
-          img.loading = "lazy";
-        }
-        img.onerror = () => window.nexoraThumbFallback(img);
         img.src     = game.thumbnail;
+        img.alt     = game.title;
+        img.loading = "lazy";
+        img.decoding = "async";
 
         const title = document.createElement("div");
         title.className   = "game-title";
@@ -2076,8 +2047,6 @@
       }
 
       syncUrlToPage(filter);
-
-      if (currentPage < totalPages) prefetchPageThumbs(currentPage + 1);
     }
 
     // wire input (trimmed) with debounce
@@ -2156,7 +2125,7 @@
           if (typeof navigate === 'function') {
             navigate('/loader');
           } else {
-            location.href = '/loader';
+            location.href = '/gameloader.html';
           }
         };
         

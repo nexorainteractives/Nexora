@@ -121,7 +121,7 @@
   };
 
   const BRAND_LOGOS = {
-    "Clever": { title: "Clever", subtitle: "Single sign-on portal connecting students to all their digital learning tools." },
+    "Clever": { title: "Clever | Portal", subtitle: "Single sign-on portal connecting students to all their digital learning tools." },
     "Google Classroom": { title: "Google Classroom", subtitle: "Streamlines assignments, classroom organization, and class communication." },
     "Canvas": { title: "Canvas", subtitle: "Robust learning management system used by schools and universities for assignments and grading." },
     "Google Drive": { title: "Google Drive", subtitle: "Cloud storage and file collaboration from Google Workspace." },
@@ -343,7 +343,7 @@
 
     if (!choice) {
       if (disguiseTitle) disguiseTitle.textContent = 'No disguise';
-      if (disguiseSub) disguiseSub.textContent = 'Your tab looks normal.';
+      if (disguiseSub) disguiseSub.textContent = 'Your tab will keep the current title and favicon.';
       updateFaviconPreview(FALLBACK_NONE_FAVICON);
       if (emit) document.dispatchEvent(new CustomEvent('settings:disguiseChanged', { detail: { disguise: choice } }));
       return;
@@ -354,7 +354,7 @@
     }
 
     if (disguiseTitle) disguiseTitle.textContent = brand.title || choice;
-    if (disguiseSub) disguiseSub.textContent = CODE_LEVEL_TITLES[choice] ? 'Tab shows "' + CODE_LEVEL_TITLES[choice] + '"' : '';
+    if (disguiseSub) disguiseSub.textContent = brand.subtitle || '';
 
     const explicit = FAVICON_MAP && FAVICON_MAP[choice];
     const previewSource = explicit || assetFor(choice) || FALLBACK_NONE_FAVICON;
@@ -677,11 +677,6 @@
     });
   }
 
-  const calibrationMount = root.querySelector('#calibrationMount');
-  if (calibrationMount && window.NexoraCalibration) {
-    calibrationMount.appendChild(window.NexoraCalibration.createPanel());
-  }
-
   let currentParticlesState = null;
 
   function setParticlesState(enabled, emitEvent = true) {
@@ -928,11 +923,6 @@
     try {
       const savedScheme = localStorage.getItem(SCHEME_KEY);
       if (savedScheme === 'light' || savedScheme === 'dark') applyScheme(savedScheme, false); else applyScheme('dark', false);
-
-      if (window.NexoraCalibration) {
-        window.NexoraCalibration.apply();
-        document.dispatchEvent(new CustomEvent('settings:calibrationChanged', { detail: window.NexoraCalibration.read() }));
-      }
 
       clearThemeOptionSelection();
       const savedTheme = localStorage.getItem(THEME_KEY);
@@ -1213,12 +1203,22 @@
 
   if (!window.openGameSimple) window.openGameSimple = openGameSimpleLocal;
 
-  // Auto-cloak only applies on future visits; enabling it must not open about:blank right away.
   document.addEventListener('settings:aboutBlankToggled', function (e) {
     try {
       const enabled = !!(e && e.detail && e.detail.enabled);
 
-      if (!enabled) {
+      if (enabled) {
+        if (window._aboutWin && !window._aboutWin.closed) {
+          try { window._aboutWin.focus(); } catch (err) {}
+          return;
+        }
+
+        const openedBySettings = window._aboutWin && !window._aboutWin.closed;
+        if (!openedBySettings) {
+          const w = (typeof window.openGameSimple === 'function') ? window.openGameSimple() : openGameSimpleLocal();
+          if (w) window._aboutWin = w;
+        }
+      } else {
         if (window._aboutWin && !window._aboutWin.closed) {
           try { window._aboutWin.close(); } catch (err) {}
         }
@@ -1245,24 +1245,6 @@
   }
 
   window.openGame = openGame;
-
-  const openAboutBtn = document.getElementById('openAboutBtn');
-  if (openAboutBtn) openAboutBtn.addEventListener('click', () => {
-    if (window.NexoraBoot && typeof window.NexoraBoot.launchCloaked === 'function') {
-      window.NexoraBoot.launchCloaked(getCurrentOrigin() + '/');
-    } else {
-      openGame();
-    }
-  });
-
-  const openAboutSection = document.getElementById('openAboutSection');
-  if (openAboutSection) {
-    let inAboutBlank = !!window.__nexoraIsAboutBlank;
-    try {
-      if (window.NexoraBoot && typeof window.NexoraBoot.isInAboutBlank === 'function') inAboutBlank = inAboutBlank || window.NexoraBoot.isInAboutBlank();
-    } catch (e) {}
-    if (inAboutBlank) openAboutSection.hidden = true;
-  }
 
 })();
 
