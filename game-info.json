@@ -1488,19 +1488,6 @@
         "display":  true
     },
     {
-        "title":  "Bubsy",
-        "thumbnail":  "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/images/clbubsy.webp",
-        "file":  "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbubsy.html",
-        "tags":  [
-                     "Platformer",
-                     "Arcade",
-                     "Single Player"
-                 ],
-        "description":  "Navigate Bubsy through various levels filled with enemies and obstacles in this classic platformer.",
-        "longDescription":  "Navigate Bubsy through various levels filled with enemies and obstacles in this classic platformer. Each level presents new challenges and requires quick reflexes and precise jumps. Help Bubsy overcome obstacles and defeat enemies to progress. Can you guide Bubsy to the end of each level?",
-        "display":  true
-    },
-    {
         "title":  "Bunny Land",
         "thumbnail":  "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/images/clbunnyland.webp",
         "file":  "https://cdn.jsdelivr.net/gh/nexorainteractives/Nexora-Assets@main/games/clbunnyland.html",
