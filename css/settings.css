@@ -812,7 +812,6 @@
 }
 .partner-item .partner-info { display:flex; gap:12px; align-items:center; max-width:78%; }
 .partner-item .partner-name { font-size:15px; font-weight:600; color:var(--settings-accent); margin:0; }
-.partner-item .partner-name.credit-name { font-weight:400; color:var(--text); }
 .partner-item .partner-desc { margin-top:4px; font-size:13px; color:var(--settings-muted); }
 
 .partner-btn {
