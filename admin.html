@@ -469,7 +469,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
             <textarea id="new-url" rows="2" placeholder="link.com&#10;https://another.com&#10;third.b-cdn.net" autocomplete="off" spellcheck="false"></textarea>
             <button id="add-btn" type="button">Add</button>
           </div>
-          <p class="field-hint">Blockers this bypasses: paste the checker results below and the link is added automatically (or tick them manually and press Add)</p>
+          <p class="field-hint">Blockers this bypasses: paste one checker result and the link is added automatically, or paste several at once and every link is added or has its blockers updated (or tick them manually and press Add)</p>
           <div id="add-blockers-grid" class="blocker-grid"></div>
           <p id="add-status" class="status"></p>
         </div>
@@ -638,13 +638,15 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
 
   // Adds a "paste checker results" box above a blocker grid. Pasting reads the report with the AI,
   // ticks the filters the site gets through, then calls onParsed(domain) so the caller can save.
-  function attachBlockerParser(grid, onParsed) {
+  function attachBlockerParser(grid, onParsed, onBulk) {
     if (!grid) return;
     var wrap = document.createElement('div');
     wrap.className = 'blocker-parser';
     var ta = document.createElement('textarea');
     ta.rows = 3;
-    ta.placeholder = 'Paste filter checker results here: blockers are selected and saved automatically';
+    ta.placeholder = onBulk
+      ? 'Paste one or many filter checker results here: every "Results for ..." block is added or updated automatically'
+      : 'Paste filter checker results here: blockers are selected and saved automatically';
     ta.spellcheck = false;
     var msg = document.createElement('span');
     msg.className = 'status';
@@ -656,6 +658,15 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     function run() {
       var text = ta.value.trim();
       if (!text || busy) return;
+      var reportCount = (text.match(/Results for\s+\S+/gi) || []).length;
+      if (onBulk && reportCount > 1) {
+        busy = true;
+        ta.disabled = true;
+        msg.className = 'status';
+        msg.textContent = 'Importing ' + reportCount + ' reports...';
+        onBulk(text, msg, ta).finally(function () { busy = false; ta.disabled = false; });
+        return;
+      }
       busy = true;
       ta.disabled = true;
       msg.textContent = 'Reading results...';
@@ -672,6 +683,26 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     ta.addEventListener('paste', function () { setTimeout(run, 0); });
   }
 
+  function importReportsBulk(text, msg, ta) {
+    return adminFetch('POST', { action: 'importReports', text: text }).then(function (data) {
+      var added = Number(data.addedCount || 0);
+      var updated = Number(data.updatedCount || 0);
+      var skipped = Array.isArray(data.skipped) ? data.skipped : [];
+      var parts = [];
+      if (added) parts.push('added ' + added + ' new link' + (added === 1 ? '' : 's'));
+      if (updated) parts.push('updated blockers on ' + updated + ' existing link' + (updated === 1 ? '' : 's'));
+      if (skipped.length) parts.push('skipped ' + skipped.length + ' (' + skipped.map(function (s) { return s.host + ': ' + s.reason; }).join('; ') + ')');
+      var summary = parts.join(', ') || 'nothing to import';
+      msg.className = 'status ' + (added + updated > 0 ? 'ok' : 'err');
+      msg.textContent = summary.charAt(0).toUpperCase() + summary.slice(1) + '.';
+      if (ta && added + updated > 0) ta.value = '';
+      loadLinks();
+    }).catch(function (err) {
+      msg.className = 'status err';
+      msg.textContent = err && err.message === 'Forbidden' ? '' : 'Failed: ' + (err && err.message ? err.message : 'error');
+    });
+  }
+
   attachBlockerParser(addBlockersGrid, function (domain, msg) {
     if (!newUrl.value.trim() && domain) newUrl.value = domain;
     var urls = (newUrl.value || '').split(/[\s,;]+/).filter(Boolean);
@@ -681,7 +712,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     } else {
       msg.textContent += urls.length ? ' Blockers only apply to a single URL, so nothing was saved.' : ' Add a URL, then press Add.';
     }
-  });
+  }, importReportsBulk);
   attachBlockerParser(editBlockersGrid, function () {
     if (editingId) editSave.click();
   });

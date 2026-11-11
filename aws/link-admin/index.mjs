@@ -410,51 +410,173 @@ function condenseReport(rawText) {
   return lines;
 }
 
-// Turns a pasted filter-checker report into the list of blockers the site gets through.
-async function parseBlockers(body) {
-  const rawText = String(body.text || '');
-  if (!rawText.trim()) throw new Error('text is required');
-  const entries = condenseReport(rawText);
-  if (!entries.length) throw new Error('No filter results found in the pasted text');
-  if (entries.every(e => e.status === 'unknown')) throw new Error('No ✅ or ❌ icons found in the pasted text');
-  const text = entries.map(e => `${e.name}: ${e.status}`).join('\n');
+const REPORT_LIMIT = 100;
+const REPORT_TEXT_LIMIT = 400000;
+const NAME_IDS = new Map(KNOWN_BLOCKERS.map(id => [normName(id), id]));
+const nameCache = new Map();
 
-  // Exact name matches are resolved directly; the model only handles names it can't match (aliases, typos).
-  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const idByName = new Map(KNOWN_BLOCKERS.map(id => [norm(id), id]));
-  const found = new Set();
-  const unmatched = [];
-  for (const e of entries) {
-    const id = idByName.get(norm(e.name));
-    if (id) { if (e.status === 'allowed') found.add(id); }
-    else if (e.status === 'allowed') unmatched.push(e);
-  }
-  if (!unmatched.length) return { blockers: [...found] };
+function normName(value) {
+  return String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
 
-  const aiText = unmatched.map(e => `${e.name}: ${e.status}`).join('\n');
-
+async function matchNamesWithAi(names) {
   const system = [
-    'You match filter names to ids. Input lines look like "Name: allowed".',
+    'You match filter names to ids.',
     'Valid ids: ' + KNOWN_BLOCKERS.join(', ') + '.',
-    'Map each name to its id only if it clearly refers to one of them (e.g. "DNS Filter" -> "dns filter"). Skip names that match no id.',
-    'Reply with only JSON, no prose: {"allowed":["id", ...]}',
+    'Map each name to its id only if it clearly refers to one of them (e.g. "DNS Filter" -> "dns filter"). Omit names that match no id.',
+    'Reply with only JSON, no prose: {"matches":{"<name>":"<id>"}}',
   ].join('\n');
-
   const result = await bedrock.send(new ConverseCommand({
     modelId: PARSE_MODEL_ID,
     system: [{ text: system }],
-    messages: [{ role: 'user', content: [{ text: aiText }] }],
-    inferenceConfig: { maxTokens: 300, temperature: 0 },
+    messages: [{ role: 'user', content: [{ text: names.join('\n') }] }],
+    inferenceConfig: { maxTokens: 400, temperature: 0 },
   }));
   const out = (result.output?.message?.content || []).map(c => c.text || '').join('');
   const match = out.match(/\{[\s\S]*\}/);
   if (!match) throw new Error('Could not read the AI response');
   let parsed;
   try { parsed = JSON.parse(match[0]); } catch { throw new Error('Could not read the AI response'); }
-  const aiIds = (Array.isArray(parsed.allowed) ? parsed.allowed : [])
-    .map(v => String(v).toLowerCase().trim())
-    .filter(v => KNOWN_BLOCKERS.includes(v));
-  return { blockers: [...new Set([...found, ...aiIds])] };
+  const matches = parsed && typeof parsed.matches === 'object' && parsed.matches ? parsed.matches : {};
+  const resolved = new Map();
+  for (const name of names) {
+    const id = String(matches[name] || '').toLowerCase().trim();
+    resolved.set(name, KNOWN_BLOCKERS.includes(id) ? id : null);
+  }
+  return resolved;
+}
+
+async function resolveNames(entries) {
+  const pending = [...new Set(entries
+    .filter(e => e.status === 'allowed' && !NAME_IDS.has(normName(e.name)) && !nameCache.has(normName(e.name)))
+    .map(e => e.name))];
+  if (!pending.length) return;
+  const resolved = await matchNamesWithAi(pending);
+  for (const [name, id] of resolved) nameCache.set(normName(name), id);
+}
+
+function blockersFromEntries(entries) {
+  const found = new Set();
+  for (const e of entries) {
+    if (e.status !== 'allowed') continue;
+    const key = normName(e.name);
+    const id = NAME_IDS.get(key) || nameCache.get(key);
+    if (id) found.add(id);
+  }
+  return [...found];
+}
+
+async function parseBlockers(body) {
+  const rawText = String(body.text || '');
+  if (!rawText.trim()) throw new Error('text is required');
+  const entries = condenseReport(rawText);
+  if (!entries.length) throw new Error('No filter results found in the pasted text');
+  if (entries.every(e => e.status === 'unknown')) throw new Error('No ✅ or ❌ icons found in the pasted text');
+  await resolveNames(entries);
+  return { blockers: blockersFromEntries(entries) };
+}
+
+function splitReports(rawText) {
+  const text = rawText.slice(0, REPORT_TEXT_LIMIT);
+  const re = /Results for\s+([^\s*`<>"']+)/gi;
+  const marks = [];
+  let m;
+  while ((m = re.exec(text))) marks.push({ index: m.index, host: m[1].replace(/[.,;:)\]]+$/, '') });
+  return marks.map((mark, i) => ({
+    host: mark.host,
+    text: text.slice(mark.index, i + 1 < marks.length ? marks[i + 1].index : undefined),
+  }));
+}
+
+async function scanUrlMap() {
+  const map = new Map();
+  let lastKey;
+  do {
+    const params = {
+      TableName: TABLE,
+      ProjectionExpression: 'linkId, #u',
+      ExpressionAttributeNames: { '#u': 'url' },
+    };
+    if (lastKey) params.ExclusiveStartKey = lastKey;
+    const out = await ddb.send(new ScanCommand(params));
+    for (const it of out.Items || []) {
+      if (typeof it.url !== 'string' || !it.linkId) continue;
+      map.set(it.url, it.linkId);
+      const normalized = normalizeUrl(it.url);
+      if (normalized && !map.has(normalized)) map.set(normalized, it.linkId);
+    }
+    lastKey = out.LastEvaluatedKey;
+  } while (lastKey);
+  return map;
+}
+
+async function importReports(body, adminUsername) {
+  const rawText = String(body.text || '');
+  if (!rawText.trim()) throw new Error('text is required');
+  const reports = splitReports(rawText);
+  if (!reports.length) throw new Error('No "Results for" reports found in the pasted text');
+  if (reports.length > REPORT_LIMIT) throw new Error(`Too many reports at once (max ${REPORT_LIMIT})`);
+
+  const parsed = reports.map(r => ({ host: r.host, entries: condenseReport(r.text) }));
+  try {
+    await resolveNames(parsed.flatMap(p => p.entries));
+  } catch (err) {
+    console.error('resolveNames failed:', err);
+  }
+
+  const skipped = [];
+  const byUrl = new Map();
+  for (const p of parsed) {
+    const url = normalizeUrl(p.host);
+    if (!url) { skipped.push({ host: p.host, reason: 'invalid url' }); continue; }
+    if (!p.entries.length || p.entries.every(e => e.status === 'unknown')) {
+      skipped.push({ host: p.host, reason: 'no results found' });
+      continue;
+    }
+    const blockers = coerceBlockers(blockersFromEntries(p.entries));
+    if (!blockers.length) { skipped.push({ host: p.host, reason: 'no bypassed blockers' }); continue; }
+    byUrl.set(url, blockers);
+  }
+
+  const urlMap = byUrl.size ? await scanUrlMap() : new Map();
+  const added = [];
+  const updated = [];
+  const toWrite = [];
+  const toUpdate = [];
+  for (const [url, blockers] of byUrl) {
+    const linkId = urlMap.get(url);
+    if (linkId) {
+      toUpdate.push({ url, linkId, blockers });
+      updated.push({ url, blockers });
+    } else {
+      toWrite.push(buildLinkItem(url, adminUsername, { blockers }));
+      added.push({ url, blockers });
+    }
+  }
+
+  for (let i = 0; i < toUpdate.length; i += 10) {
+    await Promise.all(toUpdate.slice(i, i + 10).map(item => ddb.send(new UpdateCommand({
+      TableName: TABLE,
+      Key: { linkId: item.linkId },
+      UpdateExpression: 'SET blockers = :bl, lastChecked = :lc',
+      ExpressionAttributeValues: { ':bl': item.blockers, ':lc': new Date().toISOString() },
+    }))));
+  }
+  for (let i = 0; i < toWrite.length; i += 25) {
+    await ddb.send(new BatchWriteCommand({
+      RequestItems: { [TABLE]: toWrite.slice(i, i + 25).map(item => ({ PutRequest: { Item: item } })) },
+    }));
+  }
+
+  return {
+    reports: reports.length,
+    added,
+    addedCount: added.length,
+    updated,
+    updatedCount: updated.length,
+    skipped,
+    skippedCount: skipped.length,
+  };
 }
 
 export async function handler(event) {
@@ -476,6 +598,7 @@ export async function handler(event) {
         return respond(200, await listLinks(), origin);
       case 'POST':
         if (body.action === 'parseBlockers') return respond(200, await parseBlockers(body), origin);
+        if (body.action === 'importReports') return respond(200, await importReports(body, auth.username), origin);
         return respond(201, await addLinks(body, auth.username), origin);
       case 'PUT':
         return respond(200, await updateLink(body), origin);
@@ -486,7 +609,7 @@ export async function handler(event) {
     }
   } catch (err) {
     console.error('link-admin error:', err);
-    const status = /required|not found|no fields|already exists|too many/i.test(err.message) ? 400 : 500;
+    const status = /required|not found|no fields|already exists|too many|no "results|no filter results|no . or . icons/i.test(err.message) ? 400 : 500;
     return respond(status, { error: err.message }, origin);
   }
 }
