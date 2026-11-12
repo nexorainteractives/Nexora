@@ -530,7 +530,7 @@ async function importReports(body, adminUsername) {
     const url = normalizeUrl(p.host);
     if (!url) { skipped.push({ host: p.host, reason: 'invalid url' }); continue; }
     if (!p.entries.length || p.entries.every(e => e.status === 'unknown')) {
-      skipped.push({ host: p.host, reason: 'no results found' });
+      skipped.push({ host: p.host, reason: 'no \u2705/\u274C icons in the paste (the copy lost them)' });
       continue;
     }
     const blockers = coerceBlockers(blockersFromEntries(p.entries));

@@ -425,6 +425,7 @@
 
   </div>
 
+  <script src="/js/game-cdn.js?v=1"></script>
   <script>
     // Wrap everything in IIFE to prevent variable redeclaration on re-navigation
     (function() {
@@ -971,97 +972,29 @@
 
         container.classList.add('is-playing');
 
-        // Fetch the HTML content and create a blob URL for better compatibility
+        const gameCDN = window.NexoraGameCDN;
+
+        // Preferred: serve the game from a real same-origin URL via /game-sw.js.
+        // Many games crash when started from a blob: URL.
+        const playUrl = gameCDN ? gameCDN.playUrl(currentGame.file) : null;
+        if (playUrl && await gameCDN.ensurePlayWorker()) {
+          iframe.src = playUrl;
+          return;
+        }
+
+        // Fallback: fetch the HTML content and run it from a blob URL
         try {
           const response = await fetch(currentGame.file);
           let htmlContent = await response.text();
-          
-          // Inject audio tracking script to enable pause/resume when hidden and volume control
-          const audioTrackingScript = '<scr' + 'ipt>' +
-            '(function() {' +
-            '  window._audioContexts = window._audioContexts || [];' +
-            '  window._volumeLevel = 1.0;' +
-            '  window._gainNodes = [];' +
-            '  var OriginalAudioContext = window.AudioContext || window.webkitAudioContext;' +
-            '  if (OriginalAudioContext) {' +
-            '    window.AudioContext = window.webkitAudioContext = function() {' +
-            '      var ctx = new OriginalAudioContext();' +
-            '      window._audioContexts.push(ctx);' +
-            '      var gainNode = ctx.createGain();' +
-            '      gainNode.gain.value = window._volumeLevel;' +
-            '      gainNode.connect(ctx.destination);' +
-            '      window._gainNodes.push(gainNode);' +
-            '      ctx._masterGain = gainNode;' +
-            '      var originalDestination = ctx.destination;' +
-            '      Object.defineProperty(ctx, "destination", {' +
-            '        get: function() { return gainNode; },' +
-            '        set: function() {}' +
-            '      });' +
-            '      return ctx;' +
-            '    };' +
-            '  }' +
-            '  window.setVolume = function(vol) {' +
-            '    window._volumeLevel = vol;' +
-            '    window._gainNodes.forEach(function(node) {' +
-            '      node.gain.value = vol;' +
-            '    });' +
-            '    document.querySelectorAll("audio, video").forEach(function(el) {' +
-            '      el.volume = vol;' +
-            '    });' +
-            '  };' +
-            '  window.addEventListener("message", function(event) {' +
-            '    if (event.data && event.data.type === "setVolume") {' +
-            '      window.setVolume(event.data.volume);' +
-            '    }' +
-            '  });' +
-            '  document.addEventListener("visibilitychange", function() {' +
-            '    if (document.hidden) {' +
-            '      window._audioContexts.forEach(function(ctx) {' +
-            '        if (ctx.state === "running") ctx.suspend();' +
-            '      });' +
-            '      document.querySelectorAll("audio, video").forEach(function(el) {' +
-            '        if (!el.paused) { el.dataset.wasPlaying = "true"; el.pause(); }' +
-            '      });' +
-            '    } else {' +
-            '      window._audioContexts.forEach(function(ctx) {' +
-            '        if (ctx.state === "suspended") ctx.resume();' +
-            '      });' +
-            '      document.querySelectorAll("audio, video").forEach(function(el) {' +
-            '        if (el.dataset.wasPlaying === "true") { el.play(); delete el.dataset.wasPlaying; }' +
-            '      });' +
-            '    }' +
-            '  });' +
-            '  var observer = new MutationObserver(function() {' +
-            '    document.querySelectorAll("audio, video").forEach(function(el) {' +
-            '      if (!el.dataset.volumeSet) {' +
-            '        el.volume = window._volumeLevel;' +
-            '        el.dataset.volumeSet = "true";' +
-            '      }' +
-            '    });' +
-            '  });' +
-            '  observer.observe(document.body || document.documentElement, { childList: true, subtree: true });' +
-            '})();' +
-            '</scr' + 'ipt>';
-          
-          // Inject the script right after <head> or at the beginning
-          if (htmlContent.includes('<head>')) {
-            htmlContent = htmlContent.replace('<head>', '<head>' + audioTrackingScript);
-          } else if (htmlContent.includes('<html>')) {
-            htmlContent = htmlContent.replace('<html>', '<html><head>' + audioTrackingScript + '</head>');
-          } else {
-            htmlContent = audioTrackingScript + htmlContent;
+
+          if (gameCDN) {
+            htmlContent = gameCDN.rewriteHtml(htmlContent);
+            htmlContent = gameCDN.injectIntoHead(htmlContent, gameCDN.audioScriptTag(location.origin));
           }
-          
+
           // Create blob URL with proper MIME type
           const blob = new Blob([htmlContent], { type: 'text/html' });
-          const blobUrl = URL.createObjectURL(blob);
-          
-          iframe.src = blobUrl;
-          
-          // Clean up blob URL when iframe is removed
-          iframe.addEventListener('load', () => {
-            // Keep the blob URL alive while iframe is active
-          });
+          iframe.src = URL.createObjectURL(blob);
         } catch (error) {
           console.error('Error loading game:', error);
           // Fallback to direct src if fetch fails

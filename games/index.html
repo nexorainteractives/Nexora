@@ -169,7 +169,11 @@
   // and clear its caches left over from previous versions on this browser.
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then(function(regs) {
-      regs.forEach(function(reg) { reg.unregister().catch(function() {}); });
+      regs.forEach(function(reg) {
+        // Keep the game service worker (/game-sw.js, scope /__play/).
+        if (/\/__play\/$/.test(reg.scope)) return;
+        reg.unregister().catch(function() {});
+      });
     }).catch(function() {});
     if (window.caches && caches.keys) {
       caches.keys().then(function(keys) {
