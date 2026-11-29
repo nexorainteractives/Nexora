@@ -1,4 +1,5 @@
-﻿#AnyMindTW
+ownerdomain=thenexoraproject.xyz
+#AnyMindTW
 google.com, pub-1310852604335254, RESELLER, f08c47fec0942fa0
 appnexus.com, 3691, DIRECT
 media.net, 8CU3VM41V, DIRECT
