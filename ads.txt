@@ -4918,3 +4918,5 @@ bematterfull.com, 4d1e2910-f228-4bbd-a678-40415bb4d699, RESELLER
 admanmedia.com, 2470, RESELLER
 yieldmo.com, 4198227179730837507, RESELLER
 eskimi.com, 2020001346, RESELLER
+wovenaudience.com, 1051, RESELLER
+risecodes.com, 6a96c62bdd67120001aa344a, RESELLER
