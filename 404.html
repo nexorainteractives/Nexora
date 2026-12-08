@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Redirecting...</title>
+  <meta name="robots" content="noindex">
+  <script>
+    // GitHub Pages serves this page for any URL with no matching file.
+    // It replaces the old per-route folders (home/, chatbot/, admin/, ...).
+    (function () {
+      var path = location.pathname.replace(/\/+$/, '').toLowerCase();
+      var search = location.search;
+
+      // Short URLs that open a route inside the app shell.
+      var appRoutes = {
+        '/home': '/home',
+        '/chatbot': '/chatbot',
+        '/chatroom': '/chatroom',
+        '/loader': '/loader',
+        '/settings': '/settings',
+        '/account': '/account'
+      };
+
+      if (appRoutes[path]) {
+        location.replace('/?route=' + appRoutes[path] + (search ? '&' + search.substring(1) : ''));
+      } else if (path === '/admin') {
+        location.replace('/admin.html' + search + location.hash);
+      } else if (path === '/linkfinder') {
+        location.replace('/?route=/links');
+      } else {
+        document.title = 'Page not found | Nexora';
+        window.__nexoraNotFound = true;
+      }
+    })();
+  </script>
+  <script src="//js.rev.iq/thenexoraproject.xyz" defer></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b0b12; color: #e6e6f0;
+           display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+    a { color: #8b7cff; }
+    #notfound { display: none; text-align: center; }
+  </style>
+</head>
+<body>
+  <p id="redirecting">Redirecting to <a href="/">Nexora</a>...</p>
+  <div id="notfound">
+    <h1>Page not found</h1>
+    <p>That page doesn't exist. <a href="/">Go to Nexora</a></p>
+  </div>
+  <script>
+    if (window.__nexoraNotFound) {
+      document.getElementById('redirecting').style.display = 'none';
+      document.getElementById('notfound').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
