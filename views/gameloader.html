@@ -289,15 +289,39 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
+      position: relative;
     }
 
+    /* Side-rail ads beside the game. Absolutely positioned so the game keeps
+       its full width; only shown when the page margins fit a 300px ad. */
+    .loader-page .side-rail {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 300px;
+      display: none;
+    }
+    .loader-page .side-rail-left  { right: calc(100% + 10px); }
+    .loader-page .side-rail-right { left: calc(100% + 10px); }
+    .loader-page .side-rail-inner { position: sticky; top: 80px; display: flex; justify-content: center; }
+    .loader-page .side-rail-inner [data-ad] { display: flex; justify-content: center; align-items: center; max-width: 300px; }
+    @media (min-width: 1940px) { .loader-page .side-rail { display: block; } }
+
   </style>
+  <script src="//js.rev.iq/thenexoraproject.xyz" defer></script>
 </head>
 <body>
   <div class="loader-page">
     <div class="content-wrapper">
       <!-- Game Loader Content -->
       <div class="loader-wrapper">
+        <!-- Side-rail ads: in the page margins beside the game, outside its layout -->
+        <aside class="side-rail side-rail-left" aria-label="Advertisement">
+          <div class="side-rail-inner"><div data-ad="left-rail-1" data-ad-size="300x250" data-ad-can-shrink></div></div>
+        </aside>
+        <aside class="side-rail side-rail-right" aria-label="Advertisement">
+          <div class="side-rail-inner"><div data-ad="right-rail-1" data-ad-size="300x250" data-ad-can-shrink></div></div>
+        </aside>
 
         <div id="gameContainer"></div>
 
@@ -360,6 +384,7 @@
             </button>
           </div>
         </footer>
+        <div class="ad-leaderboard" style="display:flex;justify-content:center;align-items:center;width:100%;margin:28px auto;overflow:hidden;"><div data-ad="leaderboard-3" data-ad-size="728x90" data-kv-page="home" data-ad-can-shrink style="display:flex;justify-content:center;align-items:center;max-width:100%;"></div></div>
         
         <!-- Report Section (above About) -->
         <div class="game-report-section" id="gameReportSection">

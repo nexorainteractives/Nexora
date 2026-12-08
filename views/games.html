@@ -555,7 +555,25 @@
     body.games-paged #continuePlayingSection,
     body.games-paged #scrollableSections,
     body.games-paged #yourFavoritesSection { display: none !important; }
+
+    /* Side-rail ads: sit in the empty page margins left and right of the
+       hero banner and All Games section, outside the grid, so the grid keeps its full width.
+       Only shown when the margins are wide enough for a 300px ad. */
+    .games-rail-zone { position: relative; }
+    .side-rail {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 300px;
+      display: none;
+    }
+    .side-rail-left  { right: calc(50% + 600px); }
+    .side-rail-right { left: calc(50% + 600px); }
+    .side-rail-inner { position: sticky; top: 80px; display: flex; justify-content: center; }
+    .side-rail-inner [data-ad] { display: flex; justify-content: center; align-items: center; max-width: 300px; }
+    @media (min-width: 1910px) { .side-rail { display: block; } }
   </style>
+  <script src="//js.rev.iq/thenexoraproject.xyz" defer></script>
 </head>
 <body>
 
@@ -592,6 +610,15 @@
     </div>
   </div>
 
+  <!-- Side-rail ads: run from the hero banner down through All Games, in the page margins -->
+  <div class="games-rail-zone">
+  <aside class="side-rail side-rail-left" aria-label="Advertisement">
+    <div class="side-rail-inner"><div data-ad="left-rail-1" data-ad-size="300x250" data-ad-can-shrink></div></div>
+  </aside>
+  <aside class="side-rail side-rail-right" aria-label="Advertisement">
+    <div class="side-rail-inner"><div data-ad="right-rail-1" data-ad-size="300x250" data-ad-can-shrink></div></div>
+  </aside>
+
   <!-- Hero Section â€” Cycles through most popular games -->
   <div class="games-hero" id="gamesHero" style="display: none;">
     <div class="games-hero-content">
@@ -612,6 +639,7 @@
     <div class="games-hero-backdrop" id="gamesHeroBackdrop"></div>
     <div class="games-hero-fade"></div>
   </div>
+  <div class="ad-leaderboard" style="display:flex;justify-content:center;align-items:center;width:100%;margin:16px auto;overflow:hidden;"><div data-ad="leaderboard-1" data-ad-size="728x90" data-kv-page="home" data-ad-can-shrink style="display:flex;justify-content:center;align-items:center;max-width:100%;"></div></div>
 
   <!-- Tag Filter Bar -->
   <div class="tag-filter-bar" id="tagFilterBar">
@@ -663,6 +691,7 @@
         <div class="section-games banner-cards" id="mostPopularGames"></div>
       </div>
     </div>
+    <div class="ad-leaderboard" style="display:flex;justify-content:center;align-items:center;width:100%;margin:16px auto;overflow:hidden;"><div data-ad="leaderboard-2" data-ad-size="728x90" data-kv-page="home" data-ad-can-shrink style="display:flex;justify-content:center;align-items:center;max-width:100%;"></div></div>
   </div>
 
   <div class="content-wrapper">
@@ -670,6 +699,7 @@
     <!-- Game Grid -->
     <div class="grid" id="gameGrid"></div>
   </div>
+  </div><!-- /games-rail-zone -->
 
   <!-- Pagination -->
   <div class="pagination" id="pagination"></div>

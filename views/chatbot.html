@@ -107,6 +107,7 @@
     .msg.system-note.error { color: #e75; }
   </style>
   <title>AI Chatbot</title>
+  <script src="//js.rev.iq/thenexoraproject.xyz" defer></script>
 </head>
 
 <body>
@@ -283,10 +284,6 @@ Teaching approach:
       state.dayCount = state.dayCount || 0;
       if(t - state.hourStart   >= oneHour){ state.hourStart   = t; state.hourCount   = 0; }
       if(t - state.dayStart    >= oneDay ){ state.dayStart    = t; state.dayCount    = 0; }
-      // Bonus messages reset each UTC day, like the Lambda.
-      const utcDay = new Date(t).toISOString().slice(0, 10);
-      if(state.bonusDay !== utcDay){ state.bonusDay = utcDay; state.bonus = 0; }
-      if(!Number.isFinite(state.bonus)) state.bonus = 0;
       return state;
     }
 
@@ -302,15 +299,14 @@ Teaching approach:
         // Lambda enforces it too and would answer 429 otherwise.
         const st = loadLimitState();
         const cooldownOk = RATE_LIMIT.cooldownMs <= 0 || (now() - (st.lastSendAt || 0)) >= RATE_LIMIT.cooldownMs;
-        return { ok: cooldownOk, state: st, reason: { cooldownOk, hourOk: true, dayOk: true, bonusOk: true } };
+        return { ok: cooldownOk, state: st, reason: { cooldownOk, hourOk: true, dayOk: true } };
       }
       const state = resetIfWindowElapsed(loadLimitState());
       const t = now();
       const cooldownOk = RATE_LIMIT.cooldownMs <= 0 || (t - (state.lastSendAt || 0)) >= RATE_LIMIT.cooldownMs;
       const hourOk   = state.hourCount   < RATE_LIMIT.perHour;
       const dayOk    = state.dayCount    < RATE_LIMIT.perDay;
-      const bonusOk  = state.bonus > 0;
-      return { ok: cooldownOk && ((hourOk && dayOk) || bonusOk), state, reason: { cooldownOk, hourOk, dayOk, bonusOk } };
+      return { ok: cooldownOk && hourOk && dayOk, state, reason: { cooldownOk, hourOk, dayOk } };
     }
 
     function recordSend(){
@@ -323,13 +319,8 @@ Teaching approach:
       }
       const state = resetIfWindowElapsed(loadLimitState());
       state.lastSendAt = now();
-      const RATE_LIMIT = getRateLimit();
-      if(state.hourCount >= RATE_LIMIT.perHour || state.dayCount >= RATE_LIMIT.perDay){
-        state.bonus = Math.max(0, state.bonus - 1);   // free allowance used up: spend a bonus message
-      } else {
-        state.hourCount++;
-        state.dayCount++;
-      }
+      state.hourCount++;
+      state.dayCount++;
       saveLimitState(state);
     }
 
@@ -337,7 +328,6 @@ Teaching approach:
     function syncFromServer(data, reason){
       if(!data || typeof data !== 'object') return;
       const state = resetIfWindowElapsed(loadLimitState());
-      if(Number.isFinite(data.bonus))   state.bonus   = data.bonus;
       if(Number.isFinite(data.dayRemaining)) state.dayCount = Math.max(state.dayCount, getRateLimit().perDay - data.dayRemaining);
       if(reason === 'hour') state.hourCount = getRateLimit().perHour;
       if(reason === 'day')  state.dayCount  = getRateLimit().perDay;
@@ -351,7 +341,7 @@ Teaching approach:
       const dayRem  = Number.isFinite(RATE_LIMIT.perDay)  ? Math.max(0, RATE_LIMIT.perDay  - (state.dayCount  || 0)) : Infinity;
       const cdLeft  = RATE_LIMIT.cooldownMs > 0 ? Math.max(0, RATE_LIMIT.cooldownMs - (now() - (state.lastSendAt || 0))) : 0;
       return { hourRemaining: hourRem, dayRemaining: dayRem, cooldownMsLeft: cdLeft,
-               freeAvailable: hourRem > 0 && dayRem > 0, bonus: state.bonus };
+               freeAvailable: hourRem > 0 && dayRem > 0 };
     }
 
 
@@ -1106,12 +1096,11 @@ Teaching approach:
       if(!el) return;
       const lim = remainingLimits();
       const d = lim.dayRemaining;
-      const outOfMessages = !lim.freeAvailable && lim.bonus <= 0;
+      const outOfMessages = !lim.freeAvailable;
       let text = `${d} message${d !== 1 ? 's' : ''} left today`;
-      if(lim.bonus > 0) text += ` · ${lim.bonus} bonus`;
-      else if(lim.hourRemaining === 0 && d > 0) text = 'Hourly limit reached';
+      if(lim.hourRemaining === 0 && d > 0) text = 'Hourly limit reached';
       el.textContent = text;
-      el.className = 'quota-info' + (d <= 5 && lim.bonus <= 0 ? ' quota-warn' : '') + (outOfMessages ? ' quota-empty' : '');
+      el.className = 'quota-info' + (d <= 5 ? ' quota-warn' : '') + (outOfMessages ? ' quota-empty' : '');
     }
 
     function authHeaders(){
