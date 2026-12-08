@@ -45,7 +45,7 @@
       opacity: 0.8;
     }
   </style>
-  <script src="/config.js"></script>
+  <script src="/js/config.js"></script>
   <script src="/js/mouse-tracking.js"></script>
 
   <style>
@@ -556,8 +556,6 @@
     body.games-paged #scrollableSections,
     body.games-paged #yourFavoritesSection { display: none !important; }
   </style>
-  <script src="/js/taboola.js?v=4"></script>
-  <script src="//js.rev.iq/thenexoraproject.xyz" defer></script>
 </head>
 <body>
 
@@ -614,24 +612,6 @@
     <div class="games-hero-backdrop" id="gamesHeroBackdrop"></div>
     <div class="games-hero-fade"></div>
   </div>
-
-  <div id="taboola-below-article-feed-1" style="margin: 0 auto 24px; padding: 0 20px; max-width: 1200px;"></div>
-  <script>
-    (function () {
-      var m = location.pathname.match(/^\/games\/(\d+)\/?$/);
-      var feed = document.getElementById('taboola-below-article-feed-1');
-      var title = document.getElementById('allGamesTitle');
-      // The hero only shows on page 1, so later pages keep the feed under the All Games title.
-      if (m && parseInt(m[1], 10) > 1 && feed && title) title.after(feed);
-    })();
-    window._taboola = window._taboola || [];
-    _taboola.push({
-      mode: 'thumbnails-base-mode',
-      container: 'taboola-below-article-feed-1',
-      placement: 'Below Article Feed 1',
-      target_type: 'mix'
-    });
-  </script>
 
   <!-- Tag Filter Bar -->
   <div class="tag-filter-bar" id="tagFilterBar">
@@ -693,19 +673,6 @@
 
   <!-- Pagination -->
   <div class="pagination" id="pagination"></div>
-
-  <!-- Repositioned into #gameGrid (after row 3) by placeGridFeed() in initGames for better viewability -->
-  <div id="taboola-below-article-feed-2" style="grid-column: 1 / -1; width: 100%; min-width: 0;"></div>
-  <script>
-    window._taboola = window._taboola || [];
-    _taboola.push({
-      mode: 'thumbnails-base-mode',
-      container: 'taboola-below-article-feed-2',
-      placement: 'Below Article Feed 2',
-      target_type: 'mix'
-    });
-    _taboola.push({ flush: true });
-  </script>
 
   <!-- Your Favorites Section -->
   <div class="game-section glass-section" id="yourFavoritesSection" style="display: none; margin: 32px auto; max-width: 1200px; width: calc(100% - 40px);">
@@ -1728,7 +1695,7 @@
       const nextPage = Math.max(1, Math.min(page, Math.max(totalPages, 1)));
       if (nextPage === currentPage) return;
 
-      // Plain list: load /games/<n> as a real page so Taboola serves that page fresh ads.
+      // Plain list: load /games/<n> as a real page so each page has its own URL and history entry.
       if (!filtersActive(getSearchValue())) {
         window.location.assign('/games/' + nextPage);
         return;
@@ -1844,37 +1811,9 @@
     });
     
     // render grid with fuzzy-ranked results
-    const GRID_FEED_AFTER_ROWS = 3;
-    let gridFeedEl = null;
-
-    // Keeps the Below Article Feed 2 container inside the grid after N rows, spanning all columns.
-    // Cards are moved around the feed instead of moving the feed, since moving it would reload its ad iframes.
-    function placeGridFeed(grid) {
-      gridFeedEl = gridFeedEl || document.getElementById('taboola-below-article-feed-2');
-      if (!gridFeedEl) return;
-      if (gridFeedEl.parentNode !== grid) grid.insertBefore(gridFeedEl, grid.firstChild);
-      const cards = grid.querySelectorAll('.game-card');
-      const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
-      const before = cols * GRID_FEED_AFTER_ROWS;
-      let prev = gridFeedEl;
-      cards.forEach((card, i) => {
-        if (i < before) {
-          grid.insertBefore(card, gridFeedEl);
-        } else {
-          if (prev.nextSibling !== card) grid.insertBefore(card, prev.nextSibling);
-          prev = card;
-        }
-      });
-    }
-    window.addEventListener('resize', debounce(() => {
-      const grid = document.getElementById('gameGrid');
-      if (grid) placeGridFeed(grid);
-    }, 200));
-
     function initGames(filter = "") {
       const grid = document.getElementById("gameGrid");
-      gridFeedEl = gridFeedEl || document.getElementById('taboola-below-article-feed-2');
-      Array.from(grid.childNodes).forEach(n => { if (n !== gridFeedEl) grid.removeChild(n); });
+      grid.replaceChildren();
 
       // Hide hero, sections & continue-playing on pages beyond the first
       const isFirstPage = currentPage === 1 && !filter.trim() && activeTags.size === 0;
@@ -2044,8 +1983,6 @@
         cardObserver.observe(card);
       });
 
-      placeGridFeed(grid);
-      
       // âš¡ Use cached view counts immediately - no async update needed
       if (pageGames.length > 0) {
         const gameIds = pageGames.map(c => c.game.title);
@@ -2083,7 +2020,7 @@
         const noCard = document.createElement("div");
         noCard.className = "no-results";
         noCard.textContent = `No results for "${filter}"`;
-        grid.insertBefore(noCard, gridFeedEl && gridFeedEl.parentNode === grid ? gridFeedEl : null);
+        grid.appendChild(noCard);
       }
 
       syncUrlToPage(filter);

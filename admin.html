@@ -425,8 +425,6 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
   table.links th:nth-child(3), table.links td:nth-child(3) { display: none; }
 }
 </style>
-  <script src="/js/taboola.js?v=4"></script>
-  <script src="//js.rev.iq/thenexoraproject.xyz" defer></script>
 </head>
 <body data-state="gate">
 
@@ -1132,7 +1130,7 @@ table.links .actions .promote.active:hover { background: rgba(255,122,43,0.1); }
     consentLoaded = true;
     if (!CONSENT_API) {
       consentStatsEl.innerHTML = '';
-      consentChartEl.innerHTML = '<div class="empty">Consent API not configured. Run aws/consent-api/deploy.ps1, then paste the printed URL into CONSENT_API in admin.html and consentApiUrl in config.js.</div>';
+      consentChartEl.innerHTML = '<div class="empty">Consent API not configured. Run aws/consent-api/deploy.ps1, then paste the printed URL into CONSENT_API in admin.html and consentApiUrl in js/config.js.</div>';
       consentRecordsEl.innerHTML = '<div class="empty">Not configured.</div>';
       return;
     }
