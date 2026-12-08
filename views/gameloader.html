@@ -430,6 +430,7 @@
   </div>
 
   <script src="/js/game-cdn.js?v=1"></script>
+  <script src="/js/interstitial.js"></script>
   <script>
     // Wrap everything in IIFE to prevent variable redeclaration on re-navigation
     (function() {
@@ -957,7 +958,14 @@
       `;
 
       // Function to start the game (used by both Play Now button and autoplay)
-      async function startGame() {
+      async function startGame(mode) {
+        // Interstitial ad before the game (skipped when resuming a game).
+        if (window.NexoraInterstitial) {
+          const btn = document.getElementById("playBtn");
+          if (btn) btn.disabled = true;
+          await window.NexoraInterstitial.beforeGame({ resume: mode === 'resume' });
+        }
+
         // Increment view count when game starts
         incrementView(currentGame.title);
         
@@ -1006,13 +1014,13 @@
         }
       }
 
-      document.getElementById("playBtn").onclick = startGame;
+      document.getElementById("playBtn").onclick = () => startGame();
       
       // Check if we should autoplay (coming from "Continue Playing")
       if (window.GameStateManager && window.GameStateManager.shouldAutoplay()) {
         // Small delay to ensure DOM is ready, then auto-start the game
         setTimeout(() => {
-          startGame();
+          startGame('resume');
         }, 100);
       }
 
