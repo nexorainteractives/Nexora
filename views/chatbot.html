@@ -105,6 +105,22 @@
         -1px -1px 4px var(--neu-shadow-light);
     }
     .msg.system-note.error { color: #e75; }
+    .ad-refill-btn {
+      display: block;
+      margin: 2px auto 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .ad-refill-btn:hover:not(:disabled) { transform: translateY(-1px); background: color-mix(in srgb, var(--primary) 28%, var(--surface)); }
+    .ad-refill-btn:disabled { opacity: 0.6; cursor: default; }
+    .ad-refill-btn[hidden] { display: none; }
   </style>
   <title>AI Chatbot</title>
   <script src="/js/taboola.js?v=4"></script>
@@ -132,7 +148,9 @@
         <div class="input-row">
           <input id="prompt" class="input" placeholder="Message AI..." autocomplete="off" maxlength="800" />
           <button id="send" class="send" title="Send" aria-label="Send message">↑</button>
-        </div>        <div id="quota-info" class="quota-info"></div>
+        </div>
+        <button id="watch-ad" class="ad-refill-btn" type="button" hidden>▶ Watch an ad for +5 messages</button>
+        <div id="quota-info" class="quota-info"></div>
       </div>
     </div>
   </div>
@@ -260,6 +278,10 @@ Teaching approach:
     };
     function getRateLimit(){ return FREE_LIMITS; }
 
+    // Rewarded-ad refills. Must match AD_REFILL_AMOUNT / AD_REFILLS_PER_DAY
+    // in aws/chatbot/index.mjs; the Lambda enforces them.
+    const AD_REFILL = { amount: 5, perDay: 12 };
+
     function now(){ return Date.now(); }
 
     function loadLimitState(){
@@ -284,6 +306,11 @@ Teaching approach:
       state.dayCount = state.dayCount || 0;
       if(t - state.hourStart   >= oneHour){ state.hourStart   = t; state.hourCount   = 0; }
       if(t - state.dayStart    >= oneDay ){ state.dayStart    = t; state.dayCount    = 0; }
+      // Bonus messages and ad refills reset each UTC day, like the Lambda.
+      const utcDay = new Date(t).toISOString().slice(0, 10);
+      if(state.bonusDay !== utcDay){ state.bonusDay = utcDay; state.bonus = 0; state.adsLeft = AD_REFILL.perDay; }
+      if(!Number.isFinite(state.bonus)) state.bonus = 0;
+      if(!Number.isFinite(state.adsLeft)) state.adsLeft = AD_REFILL.perDay;
       return state;
     }
 
@@ -300,15 +327,33 @@ Teaching approach:
       const cooldownOk = RATE_LIMIT.cooldownMs <= 0 || (t - (state.lastSendAt || 0)) >= RATE_LIMIT.cooldownMs;
       const hourOk   = state.hourCount   < RATE_LIMIT.perHour;
       const dayOk    = state.dayCount    < RATE_LIMIT.perDay;
-      return { ok: cooldownOk && hourOk && dayOk, state, reason: { cooldownOk, hourOk, dayOk } };
+      const bonusOk  = state.bonus > 0;
+      return { ok: cooldownOk && ((hourOk && dayOk) || bonusOk), state, reason: { cooldownOk, hourOk, dayOk, bonusOk } };
     }
 
     function recordSend(){
       if(isLocalhost()) return;
       const state = resetIfWindowElapsed(loadLimitState());
       state.lastSendAt = now();
-      state.hourCount++;
-      state.dayCount++;
+      const RATE_LIMIT = getRateLimit();
+      if(state.hourCount >= RATE_LIMIT.perHour || state.dayCount >= RATE_LIMIT.perDay){
+        state.bonus = Math.max(0, state.bonus - 1);   // free allowance used up: spend a bonus message
+      } else {
+        state.hourCount++;
+        state.dayCount++;
+      }
+      saveLimitState(state);
+    }
+
+    // Adopt the Lambda's numbers (it is the source of truth).
+    function syncFromServer(data, reason){
+      if(!data || typeof data !== 'object') return;
+      const state = resetIfWindowElapsed(loadLimitState());
+      if(Number.isFinite(data.bonus))   state.bonus   = data.bonus;
+      if(Number.isFinite(data.adsLeft)) state.adsLeft = data.adsLeft;
+      if(Number.isFinite(data.dayRemaining)) state.dayCount = Math.max(state.dayCount, getRateLimit().perDay - data.dayRemaining);
+      if(reason === 'hour') state.hourCount = getRateLimit().perHour;
+      if(reason === 'day')  state.dayCount  = getRateLimit().perDay;
       saveLimitState(state);
     }
 
@@ -318,7 +363,8 @@ Teaching approach:
       const hourRem = Number.isFinite(RATE_LIMIT.perHour) ? Math.max(0, RATE_LIMIT.perHour - (state.hourCount || 0)) : Infinity;
       const dayRem  = Number.isFinite(RATE_LIMIT.perDay)  ? Math.max(0, RATE_LIMIT.perDay  - (state.dayCount  || 0)) : Infinity;
       const cdLeft  = RATE_LIMIT.cooldownMs > 0 ? Math.max(0, RATE_LIMIT.cooldownMs - (now() - (state.lastSendAt || 0))) : 0;
-      return { hourRemaining: hourRem, dayRemaining: dayRem, cooldownMsLeft: cdLeft };
+      return { hourRemaining: hourRem, dayRemaining: dayRem, cooldownMsLeft: cdLeft,
+               freeAvailable: hourRem > 0 && dayRem > 0, bonus: state.bonus, adsLeft: state.adsLeft };
     }
 
 
@@ -1048,8 +1094,75 @@ Teaching approach:
       if(!el) return;
       const lim = remainingLimits();
       const d = lim.dayRemaining;
-      el.textContent = `${d} message${d !== 1 ? 's' : ''} left today`;
-      el.className = 'quota-info' + (d <= 5 ? ' quota-warn' : '') + (d === 0 ? ' quota-empty' : '');
+      const outOfMessages = !lim.freeAvailable && lim.bonus <= 0;
+      let text = `${d} message${d !== 1 ? 's' : ''} left today`;
+      if(lim.bonus > 0) text += ` · ${lim.bonus} bonus`;
+      else if(lim.hourRemaining === 0 && d > 0) text = 'Hourly limit reached';
+      el.textContent = text;
+      el.className = 'quota-info' + (d <= 5 && lim.bonus <= 0 ? ' quota-warn' : '') + (outOfMessages ? ' quota-empty' : '');
+
+      const adBtn = (root && root.querySelector) ? root.querySelector('#watch-ad') : document.querySelector('#watch-ad');
+      if(adBtn && !adBtn.dataset.busy){
+        // Users can top up any time, not only when they run out; the
+        // Lambda caps it at AD_REFILL.perDay ads per day.
+        adBtn.hidden = !(lim.adsLeft > 0);
+        adBtn.textContent = `▶ Watch an ad for +${AD_REFILL.amount} messages (${lim.adsLeft} left today)`;
+      }
+    }
+
+    function authHeaders(){
+      try {
+        var s = window.NexoraAuth && window.NexoraAuth.getSession && window.NexoraAuth.getSession();
+        if (s && s.token) return { 'Authorization': 'Bearer ' + s.token, 'X-Nexora-Username': String(s.username || '') };
+      } catch(_){}
+      return {};
+    }
+
+    // Must only ever run from the user's click on #watch-ad.
+    async function watchAdForRefill(root, btn){
+      if(btn.dataset.busy) return;
+      if(!window.reviq || !window.reviq.rewarded){
+        showSystemNote('Ads aren\'t available right now. Turn off your ad blocker or try again later.', root);
+        return;
+      }
+      btn.dataset.busy = '1';
+      btn.disabled = true;
+      const label = btn.textContent;
+      btn.textContent = 'Loading ad…';
+      try {
+        const result = await window.reviq.rewarded.show();
+        if(!result || !result.granted){
+          const why = result && result.reason;
+          showSystemNote(
+            why === 'closed'  ? 'The ad was closed early, so no messages were added.' :
+            why === 'no-fill' ? 'No ad is available right now. Try again in a bit.' :
+            why === 'timeout' ? 'The ad took too long to load. Try again.' :
+                                'Ads aren\'t supported in this browser.', root);
+          return;
+        }
+        btn.textContent = 'Adding messages…';
+        const res = await fetch(LAMBDA_ENDPOINT, {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+          body: JSON.stringify({ action: 'ad-refill' }),
+          mode: 'cors'
+        });
+        let data = {};
+        try { data = await res.json(); } catch {}
+        syncFromServer(data);
+        if(res.ok){
+          showSystemNote(`✓ +${data.added || AD_REFILL.amount} messages added.`, root);
+        } else {
+          showSystemNote(`⚠ ${data.error || 'Couldn\'t add messages. Try again.'}`, root);
+        }
+      } catch(err){
+        showSystemNote('⚠ Something went wrong with the ad. Try again.', root);
+      } finally {
+        delete btn.dataset.busy;
+        btn.disabled = false;
+        btn.textContent = label;
+        updateQuotaDisplay(root);
+      }
     }
 
     async function fetchAndAddBotMessage(root, sendEl, oldLabel, skipRecord = false){
@@ -1065,16 +1178,9 @@ Teaching approach:
         let res;
         try {
           // Send auth headers so the Lambda can key the per-user daily quota.
-          const authHeaders = (function(){
-            try {
-              var s = window.NexoraAuth && window.NexoraAuth.getSession && window.NexoraAuth.getSession();
-              if (s && s.token) return { 'Authorization': 'Bearer ' + s.token, 'X-Nexora-Username': String(s.username || '') };
-            } catch(_){}
-            return {};
-          })();
           res = await fetch(LAMBDA_ENDPOINT, {
             method: "POST",
-            headers: Object.assign({ "Content-Type": "application/json" }, authHeaders),
+            headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
             body: JSON.stringify({ messages }),
             mode: 'cors'
           });
@@ -1088,9 +1194,11 @@ Teaching approach:
             const errorText = await res.text();
             try { parsed = JSON.parse(errorText); errorDetail = parsed.error || parsed.message || errorText || errorDetail; } catch { errorDetail = errorText || errorDetail; }
           } catch {}
+          if(res.status === 429 && parsed) syncFromServer(parsed, parsed.reason);
           throw new Error(errorDetail);
         }
         const data = await res.json();
+        syncFromServer(data);
         const reply = data.choices?.[0]?.message?.content || data.error || "API Error";
         const markup = renderReplyWithCode(String(reply || ""));
         hideTypingIndicator(root);
@@ -1099,6 +1207,7 @@ Teaching approach:
         hideTypingIndicator(root);
         addBotMessage(`<div class="bot-chunk"><strong>Error:</strong> ${escapeHtml(err?.message || String(err))}</div>`, root);
       } finally {
+        updateQuotaDisplay(root);
         if(sendEl){ sendEl.classList.remove("typing"); sendEl.textContent = oldLabel; sendEl.disabled = false; }
         if(scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
       }
@@ -1137,7 +1246,9 @@ Teaching approach:
           const reasons = [];
           if(!gate.reason.hourOk) reasons.push('hourly limit — try again in an hour');
           if(!gate.reason.dayOk)  reasons.push('daily limit — try again tomorrow');
-          showSystemNote(`⚠ You've reached the ${reasons.join(' & ')}.`, root);
+          const adsLeft = remainingLimits().adsLeft;
+          showSystemNote(`⚠ You've reached the ${reasons.join(' & ')}.` +
+            (adsLeft > 0 ? ` Or watch a short ad below for ${AD_REFILL.amount} more messages.` : ''), root);
           updateQuotaDisplay(root);
         }
         return;
@@ -1199,6 +1310,12 @@ Teaching approach:
       }
 
       sendEl.addEventListener("click", boundSend);
+
+      const adBtn = root.querySelector ? root.querySelector('#watch-ad') : document.querySelector('#watch-ad');
+      if(adBtn && !adBtn.dataset.nexoraAd){
+        adBtn.dataset.nexoraAd = '1';
+        adBtn.addEventListener('click', () => watchAdForRefill(root, adBtn));
+      }
 
       promptEl.addEventListener("compositionstart", ()=> { promptEl.dataset.nexoraComposing = "1"; });
       promptEl.addEventListener("compositionend", ()=> { delete promptEl.dataset.nexoraComposing; });
