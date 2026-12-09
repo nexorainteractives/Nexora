@@ -4,6 +4,9 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  # Re-pull the rev.iq ad script every hour so the self-hosted copy stays current.
+  schedule:
+    - cron: "17 * * * *"
 
 permissions:
   contents: read
@@ -23,12 +26,43 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Self-host the rev.iq ad script at /js/nx.js (rev.iq approved this).
+      # Pages load /js/nx.js first and fall back to js.rev.iq if it's missing.
+      - name: Pull latest rev.iq script
+        id: reviq
+        run: |
+          set -u
+          if ! curl -fsSL --retry 3 --max-time 30 "https://js.rev.iq/thenexoraproject.xyz" -o /tmp/nx.js; then
+            echo "::warning::Could not download the rev.iq script; pages will fall back to js.rev.iq."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          size=$(wc -c < /tmp/nx.js)
+          if [ "$size" -lt 10000 ] || grep -qi "<html" /tmp/nx.js; then
+            echo "::warning::Downloaded rev.iq script looks wrong ($size bytes); not using it."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cp /tmp/nx.js js/nx.js
+          echo "Downloaded rev.iq script: $size bytes"
+          # Compare with the copy that's live now, so hourly runs only redeploy on a change.
+          if curl -fsSL --max-time 30 "https://thenexoraproject.xyz/js/nx.js" -o /tmp/live.js && cmp -s /tmp/nx.js /tmp/live.js; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Scheduled runs only deploy when the rev.iq script actually changed.
       - name: Setup Pages
+        if: github.event_name != 'schedule' || steps.reviq.outputs.changed == 'true'
         uses: actions/configure-pages@v5
       - name: Upload artifact
+        if: github.event_name != 'schedule' || steps.reviq.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
       - name: Deploy to GitHub Pages
+        if: github.event_name != 'schedule' || steps.reviq.outputs.changed == 'true'
         id: deployment
         uses: actions/deploy-pages@v4

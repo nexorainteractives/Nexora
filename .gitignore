@@ -67,3 +67,6 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# Self-hosted rev.iq script, downloaded by the deploy workflow
+js/nx.js
