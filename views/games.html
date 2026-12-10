@@ -556,9 +556,11 @@
     body.games-paged #scrollableSections,
     body.games-paged #yourFavoritesSection { display: none !important; }
 
-    /* Side-rail ads: sit in the empty page margins left and right of the
-       hero banner and All Games section, outside the grid, so the grid keeps its full width.
-       Only shown when the margins are wide enough for a 300px ad. */
+    /* Side-rail ads: a 300px column left and right of the hero banner and
+       All Games section, outside the grid. When the window (or zoom) leaves
+       too little margin, the zone reserves 320px each side and the content
+       narrows instead (the grid just drops a column). The content never
+       gets narrower than a 728px leaderboard: below that, one rail, then none. */
     .games-rail-zone { position: relative; }
     .side-rail {
       position: absolute;
@@ -567,11 +569,21 @@
       width: 300px;
       display: none;
     }
-    .side-rail-left  { right: calc(50% + 600px); }
-    .side-rail-right { left: calc(50% + 600px); }
     .side-rail-inner { position: sticky; top: 80px; display: flex; justify-content: center; }
     .side-rail-inner [data-ad] { display: flex; justify-content: center; align-items: center; max-width: 300px; }
-    @media (min-width: 1910px) { .side-rail { display: block; } }
+    /* Medium windows / zoomed in: right rail only, so the content stays wide
+       enough for a full 728px leaderboard. */
+    @media (min-width: 1200px) and (max-width: 1519px) {
+      .games-rail-zone { padding-right: 320px; }
+      .side-rail-right { display: block; right: 10px; }
+    }
+    /* Wide windows: both rails, 10px outside the content (max 1200px wide). */
+    @media (min-width: 1520px) {
+      .games-rail-zone { padding-inline: 320px; }
+      .side-rail { display: block; }
+      .side-rail-left  { right: calc(50% + min(600px, 50% - 320px) + 10px); }
+      .side-rail-right { left:  calc(50% + min(600px, 50% - 320px) + 10px); }
+    }
   </style>
   <script src="/js/nx.js" defer onerror="var s=document.createElement('script');s.src='//js.rev.iq/thenexoraproject.xyz';document.head.appendChild(s)"></script>
 </head>

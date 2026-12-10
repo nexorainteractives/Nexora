@@ -292,8 +292,7 @@
       position: relative;
     }
 
-    /* Side-rail ads beside the game. Absolutely positioned so the game keeps
-       its full width; only shown when the page margins fit a 300px ad. */
+    /* Side-rail ads beside the game, positioned from the game's edges. */
     .loader-page .side-rail {
       position: absolute;
       top: 0;
@@ -303,9 +302,23 @@
     }
     .loader-page .side-rail-left  { right: calc(100% + 10px); }
     .loader-page .side-rail-right { left: calc(100% + 10px); }
-    .loader-page .side-rail-inner { position: sticky; top: 80px; display: flex; justify-content: center; }
+    .loader-page .side-rail-inner { position: sticky; top: 80px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
     .loader-page .side-rail-inner [data-ad] { display: flex; justify-content: center; align-items: center; max-width: 300px; }
-    @media (min-width: 1940px) { .loader-page .side-rail { display: block; } }
+    /* Keep the game clear of the fixed left sidebar. */
+    @media (min-width: 769px) {
+      .loader-page .content-wrapper { padding-left: 70px; }
+    }
+    /* Reserve room for the rails instead of hiding them when the window (or
+       zoom) is narrower: the game shrinks to fit between them, but never
+       below a 728px leaderboard. Medium widths get the right rail only. */
+    @media (min-width: 1200px) and (max-width: 1519px) {
+      .loader-page .side-rail-right { display: block; }
+      .loader-page .content-wrapper { padding-right: 350px; }
+    }
+    @media (min-width: 1520px) {
+      .loader-page .side-rail { display: block; }
+      .loader-page .content-wrapper { max-width: 1920px; padding-left: 370px; padding-right: 350px; }
+    }
 
   </style>
   <script src="/js/nx.js" defer onerror="var s=document.createElement('script');s.src='//js.rev.iq/thenexoraproject.xyz';document.head.appendChild(s)"></script>
@@ -317,11 +330,19 @@
       <div class="loader-wrapper">
         <!-- Side-rail ads: in the page margins beside the game, outside its layout -->
         <aside class="side-rail side-rail-left" aria-label="Advertisement">
-          <div class="side-rail-inner"><div data-ad="left-rail-1" data-ad-size="300x250" data-ad-can-shrink></div></div>
+          <div class="side-rail-inner">
+            <div data-ad="left-rail-1" data-ad-size="300x250" data-ad-can-shrink></div>
+            <div data-ad="left-rail-2" data-ad-size="300x600" data-ad-can-shrink></div>
+          </div>
         </aside>
         <aside class="side-rail side-rail-right" aria-label="Advertisement">
-          <div class="side-rail-inner"><div data-ad="right-rail-1" data-ad-size="300x250" data-ad-can-shrink></div></div>
+          <div class="side-rail-inner">
+            <div data-ad="right-rail-1" data-ad-size="300x250" data-ad-can-shrink></div>
+            <div data-ad="right-rail-2" data-ad-size="300x600" data-ad-can-shrink></div>
+          </div>
         </aside>
+
+        <div class="ad-leaderboard" style="display:flex;justify-content:center;align-items:center;width:100%;overflow:hidden;"><div data-ad="leaderboard-1" data-ad-size="728x90" data-kv-page="home" data-ad-can-shrink style="display:flex;justify-content:center;align-items:center;max-width:100%;"></div></div>
 
         <div id="gameContainer"></div>
 
@@ -384,7 +405,7 @@
             </button>
           </div>
         </footer>
-        <div class="ad-leaderboard" style="display:flex;justify-content:center;align-items:center;width:100%;margin:28px auto;overflow:hidden;"><div data-ad="leaderboard-3" data-ad-size="728x90" data-kv-page="home" data-ad-can-shrink style="display:flex;justify-content:center;align-items:center;max-width:100%;"></div></div>
+        <div class="ad-leaderboard" style="display:flex;justify-content:center;align-items:center;width:100%;margin:8px auto;overflow:hidden;"><div data-ad="leaderboard-2" data-ad-size="728x90" data-kv-page="home" data-ad-can-shrink style="display:flex;justify-content:center;align-items:center;max-width:100%;"></div></div>
         
         <!-- Report Section (above About) -->
         <div class="game-report-section" id="gameReportSection">
