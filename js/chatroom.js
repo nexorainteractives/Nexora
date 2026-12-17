@@ -897,7 +897,7 @@ function toggleRoomCodeOverlay() {
 /* ───────────────────────── Moderation ─────────────────────────
  * Word lists and detectors live in js/chat-filter.js. This part decides
  * what happens: censoring, blocking severe messages, strikes and timed
- * mutes, spam limits, blocking/reporting users and safety notices.
+ * mutes, spam limits and safety notices.
  * Everything runs in the browser; a server-side check would be needed to
  * stop people who use a modified page. */
 const MAX_MESSAGE_LENGTH = 500;
@@ -912,8 +912,8 @@ const BASE_MUTE_MS = 60 * 1000;          // first mute 1 minute, then doubles
 const MAX_MUTE_MS = 30 * 60 * 1000;      // capped at 30 minutes
 const MUTE_RESET_MS = 24 * 60 * 60 * 1000; // mute history forgiven after a day
 const MOD_STATE_KEY = 'nexora_circle_moderation';
-const BLOCKED_KEY = 'nexora_circle_blocked';
-const SAFETY_EMAIL = 'safety@thenexoraproject.xyz';
+// Clean up the block list an earlier version stored on this device.
+try { localStorage.removeItem('nexora_circle_blocked'); } catch (e) {}
 const RESERVED_NAMES = ['admin', 'administrator', 'moderator', 'mod', 'nexora', 'staff',
     'system', 'official', 'support', 'owner', 'developer', 'dev', 'server', 'bot'];
 
@@ -1038,87 +1038,6 @@ function isUsernameAllowed(name) {
     return true;
 }
 
-/* Blocking (per device) */
-
-function getBlocked() {
-    try {
-        const list = JSON.parse(localStorage.getItem(BLOCKED_KEY));
-        return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
-}
-
-function isBlocked(username) {
-    return getBlocked().includes(String(username || '').toLowerCase());
-}
-
-function setBlocked(username, blocked) {
-    const key = String(username || '').toLowerCase();
-    if (!key) return;
-    let list = getBlocked().filter(u => u !== key);
-    if (blocked) list.push(key);
-    try { localStorage.setItem(BLOCKED_KEY, JSON.stringify(list)); } catch (e) {}
-}
-
-function blockUser(username) {
-    if (!username || username === currentUsername) return;
-    const shown = censor(username);
-    if (!confirm(`Block ${shown}? You won't see their messages in any circle on this device.`)) return;
-    setBlocked(username, true);
-    document.querySelectorAll('#messages .message[data-user]').forEach(el => {
-        if (el.getAttribute('data-user').toLowerCase() === username.toLowerCase()) el.remove();
-    });
-    addSystemMessage(`You blocked ${shown}. You can unblock them from the member list.`);
-    updateUsersList();
-}
-
-function unblockUser(username) {
-    setBlocked(username, false);
-    addSystemMessage(`You unblocked ${censor(username)}. You'll see their new messages.`);
-    updateUsersList();
-}
-
-function reportMessage(username, rawText, timestamp) {
-    const room = currentRoomCode === PUBLIC_ROOM_CODE ? 'Public Circle' : `Private circle ${currentRoomCode}`;
-    let when = '';
-    try { when = new Date(Number(timestamp) || Date.now()).toISOString(); } catch (e) {}
-    const subject = `Chat report: ${username}`;
-    const body = [
-        `Reported user: ${username}`,
-        `Circle: ${room}`,
-        `Time: ${when}`,
-        `Message: ${rawText || '(no message)'}`,
-        `Reported by: ${currentUsername}`,
-        '',
-        'What happened (optional):',
-        ''
-    ].join('\n');
-    window.location.href = `mailto:${SAFETY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    notify('info', `Your email app should open with the report filled in. If it doesn't, email ${SAFETY_EMAIL}. You can also block this user.`);
-}
-
-// One click handler for the whole page. It looks up the current chatroom
-// instance each time, because this script is re-run when the view reloads.
-window.NexoraCircleModeration = {
-    block: blockUser,
-    unblock: unblockUser,
-    report: reportMessage
-};
-if (!window.__nexoraCircleModerationBound) {
-    window.__nexoraCircleModerationBound = true;
-    document.addEventListener('click', function (event) {
-        const btn = event.target.closest && event.target.closest('[data-mod-action]');
-        if (!btn || !window.NexoraCircleModeration) return;
-        event.preventDefault();
-        const mod = window.NexoraCircleModeration;
-        const action = btn.getAttribute('data-mod-action');
-        const msg = btn.closest('.message');
-        const user = btn.getAttribute('data-user') || (msg && msg.getAttribute('data-user')) || '';
-        if (action === 'block') mod.block(user);
-        else if (action === 'unblock') mod.unblock(user);
-        else if (action === 'report' && msg) mod.report(user, msg.getAttribute('data-raw'), msg.getAttribute('data-time'));
-    });
-}
-
 /* Safety notices */
 
 function addNotice(kind, html) {
@@ -1134,8 +1053,7 @@ function addNotice(kind, html) {
 function showRulesNotice() {
     addNotice('rules',
         '<strong>Circle rules:</strong> be kind. Swearing is censored, slurs and threats are blocked, ' +
-        'and links and personal info are hidden. Breaking the rules gets you muted. ' +
-        'Use <em>Report</em> or <em>Block</em> on any message that bothers you.');
+        'and links and personal info are hidden. Breaking the rules gets you muted.');
 }
 
 function showSelfHarmHelp() {
@@ -1235,10 +1153,6 @@ function sendMessage() {
 
 /* Displaying */
 
-function escapeAttr(text) {
-    return escapeHtml(String(text == null ? '' : text)).replace(/"/g, '&quot;');
-}
-
 function formatTime(timestamp) {
     if (timestamp) {
         const date = new Date(timestamp);
@@ -1249,24 +1163,14 @@ function formatTime(timestamp) {
     return 'Now';
 }
 
-function buildMessageHtml(rawUser, rawText, shownUser, shownText, timestamp, isOwn, showSafetyTip) {
-    const ts = Number(timestamp) || Date.now();
-    let html = '<div class="message' + (isOwn ? ' own' : '') + '"' +
-        ' data-user="' + escapeAttr(rawUser) + '"' +
-        ' data-raw="' + escapeAttr(rawText) + '"' +
-        ' data-time="' + ts + '">' +
+function buildMessageHtml(shownUser, shownText, timestamp, isOwn, showSafetyTip) {
+    let html = '<div class="message' + (isOwn ? ' own' : '') + '">' +
         '<div class="message-username">' + escapeHtml(shownUser) + '</div>' +
         '<div class="message-content">' + escapeHtml(shownText) + '</div>' +
         '<div class="message-time">' + formatTime(timestamp) + '</div>';
-    if (!isOwn) {
-        html += '<div class="message-actions">' +
-            '<button type="button" class="msg-action" data-mod-action="report" title="Report this message">Report</button>' +
-            '<button type="button" class="msg-action" data-mod-action="block" title="Hide messages from this user">Block</button>' +
-            '</div>';
-    }
     if (showSafetyTip) {
         html += '<div class="message-safety-tip">Be careful: never share your age, school, address, photos or other accounts with people you meet online. ' +
-            'If someone makes you uncomfortable, block and report them, and tell a trusted adult.</div>';
+            'If someone makes you uncomfortable, stop talking to them and tell a trusted adult.</div>';
     }
     return html + '</div>';
 }
@@ -1279,7 +1183,6 @@ function displayMessage(username, message, timestamp, isOwn) {
         console.error('[Chatroom] Invalid message data:', { username, message, timestamp });
         return;
     }
-    if (!isOwn && isBlocked(username)) return;
 
     const result = analyzeText(message);
     const shownUser = censor(username);
@@ -1293,7 +1196,7 @@ function displayMessage(username, message, timestamp, isOwn) {
         showSafetyTip = true;
     }
 
-    const html = buildMessageHtml(username, message, shownUser, shownText, timestamp, isOwn, showSafetyTip);
+    const html = buildMessageHtml(shownUser, shownText, timestamp, isOwn, showSafetyTip);
 
     // If not on the chatroom page, save to sessionStorage and fire a notification
     if (!messagesDiv) {
@@ -1393,21 +1296,6 @@ function updateUsersList() {
         }
         
         userDiv.appendChild(usernameSpan);
-
-        if (user !== currentUsername) {
-            const blocked = isBlocked(user);
-            if (blocked) {
-                userDiv.classList.add('blocked');
-                usernameSpan.textContent += ' (blocked)';
-            }
-            const blockBtn = document.createElement('button');
-            blockBtn.type = 'button';
-            blockBtn.className = 'user-block-btn';
-            blockBtn.setAttribute('data-mod-action', blocked ? 'unblock' : 'block');
-            blockBtn.setAttribute('data-user', user);
-            blockBtn.textContent = blocked ? 'Unblock' : 'Block';
-            userDiv.appendChild(blockBtn);
-        }
 
         usersList.appendChild(userDiv);
     });
