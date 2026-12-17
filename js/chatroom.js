@@ -347,6 +347,7 @@ function joinPublicChatWithUsername() {
         if (window.NexoraNotify) NexoraNotify.warning('Please enter a username');
         return;
     }
+    if (!isUsingAccountUsername() && !isUsernameAllowed(username)) return;
     
     currentUsername = username;
     currentRoomCode = PUBLIC_ROOM_CODE;
@@ -373,6 +374,7 @@ function createRoom() {
         if (window.NexoraNotify) NexoraNotify.warning('Please enter a username');
         return;
     }
+    if (!isUsingAccountUsername() && !isUsernameAllowed(username)) return;
 
     currentUsername = username;
     currentRoomCode = generateRoomCode();
@@ -403,6 +405,7 @@ function joinRoom() {
         if (window.NexoraNotify) NexoraNotify.warning('Please enter both username and circle code');
         return;
     }
+    if (!isUsingAccountUsername() && !isUsernameAllowed(username)) return;
 
     currentUsername = username;
     currentRoomCode = roomCode;
@@ -840,6 +843,7 @@ function showChatScreen() {
         const messagesDiv = document.getElementById('messages');
         if (messagesDiv) {
             messagesDiv.innerHTML = '';
+            showRulesNotice();
         }
     }
 
@@ -847,6 +851,7 @@ function showChatScreen() {
     if (messageInput) {
         messageInput.value = '';
     }
+    applyMuteUi();
 
     const sidebar = document.getElementById('usersSidebar');
     if (sidebar) {
@@ -889,36 +894,406 @@ function toggleRoomCodeOverlay() {
     overlay.classList.toggle('active');
 }
 
+/* ───────────────────────── Moderation ─────────────────────────
+ * Word lists and detectors live in js/chat-filter.js. This part decides
+ * what happens: censoring, blocking severe messages, strikes and timed
+ * mutes, spam limits, blocking/reporting users and safety notices.
+ * Everything runs in the browser; a server-side check would be needed to
+ * stop people who use a modified page. */
+const MAX_MESSAGE_LENGTH = 500;
+const RATE_LIMIT_COUNT = 5;              // at most 5 messages...
+const RATE_LIMIT_WINDOW_MS = 5000;       // ...every 5 seconds
+const DUPLICATE_LIMIT = 2;               // same message at most twice...
+const DUPLICATE_WINDOW_MS = 30000;       // ...every 30 seconds
+const STRIKE_WINDOW_MS = 10 * 60 * 1000; // strikes expire after 10 minutes
+const STRIKES_TO_MUTE = 4;               // 4 strikes in that window = mute
+const SEVERE_STRIKES = 2;                // slurs/threats count double
+const BASE_MUTE_MS = 60 * 1000;          // first mute 1 minute, then doubles
+const MAX_MUTE_MS = 30 * 60 * 1000;      // capped at 30 minutes
+const MUTE_RESET_MS = 24 * 60 * 60 * 1000; // mute history forgiven after a day
+const MOD_STATE_KEY = 'nexora_circle_moderation';
+const BLOCKED_KEY = 'nexora_circle_blocked';
+const SAFETY_EMAIL = 'safety@thenexoraproject.xyz';
+const RESERVED_NAMES = ['admin', 'administrator', 'moderator', 'mod', 'nexora', 'staff',
+    'system', 'official', 'support', 'owner', 'developer', 'dev', 'server', 'bot'];
+
+let recentSendTimes = [];
+let recentMessages = [];
+let muteTimer = null;
+const groomingWarnedFor = new Set();
+let selfHarmHelpShown = false;
+let othersSelfHarmTipShown = false;
+
+function filterApi() {
+    return window.NexoraChatFilter || null;
+}
+
+function censor(text) {
+    const f = filterApi();
+    try { return f ? f.clean(text) : text; } catch (e) { return text; }
+}
+
+function analyzeText(text) {
+    const f = filterApi();
+    try { if (f) return f.analyze(text); } catch (e) {}
+    return { text: text, changed: false, categories: [], severe: false,
+        links: false, personalInfo: false, grooming: false, selfHarm: false };
+}
+
+function notify(kind, text) {
+    if (window.NexoraNotify && typeof NexoraNotify[kind] === 'function') NexoraNotify[kind](text);
+}
+
+function formatDuration(ms) {
+    const s = Math.ceil(ms / 1000);
+    if (s < 60) return s + 's';
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return r ? `${m}m ${r}s` : `${m}m`;
+}
+
+/* Strikes and mutes (kept in localStorage so a reload doesn't reset them) */
+
+function loadModState() {
+    try {
+        const s = JSON.parse(localStorage.getItem(MOD_STATE_KEY));
+        if (s && typeof s === 'object') return s;
+    } catch (e) {}
+    return { strikes: [], muteUntil: 0, mutes: 0, lastMute: 0 };
+}
+
+function saveModState(state) {
+    try { localStorage.setItem(MOD_STATE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function muteRemainingMs() {
+    return Math.max(0, (loadModState().muteUntil || 0) - Date.now());
+}
+
+function addStrikes(count) {
+    const state = loadModState();
+    const now = Date.now();
+    if (state.lastMute && now - state.lastMute > MUTE_RESET_MS) state.mutes = 0;
+    state.strikes = (state.strikes || []).filter(t => now - t < STRIKE_WINDOW_MS);
+    for (let i = 0; i < count; i++) state.strikes.push(now);
+
+    let mutedFor = 0;
+    if (state.strikes.length >= STRIKES_TO_MUTE) {
+        mutedFor = Math.min(BASE_MUTE_MS * Math.pow(2, state.mutes || 0), MAX_MUTE_MS);
+        state.muteUntil = now + mutedFor;
+        state.mutes = (state.mutes || 0) + 1;
+        state.lastMute = now;
+        state.strikes = [];
+    }
+    saveModState(state);
+    if (mutedFor) applyMuteUi();
+    return { strikes: state.strikes.length, mutedFor: mutedFor };
+}
+
+function applyMuteUi() {
+    const input = document.getElementById('messageInput');
+    if (!input) return;
+    if (muteTimer) { clearInterval(muteTimer); muteTimer = null; }
+
+    const update = () => {
+        const field = document.getElementById('messageInput');
+        if (!field) { clearInterval(muteTimer); muteTimer = null; return; }
+        const left = muteRemainingMs();
+        if (left > 0) {
+            field.disabled = true;
+            field.placeholder = `Muted for ${formatDuration(left)} for breaking the chat rules`;
+        } else {
+            field.disabled = false;
+            field.placeholder = 'Type a message...';
+            clearInterval(muteTimer);
+            muteTimer = null;
+        }
+    };
+    update();
+    if (muteRemainingMs() > 0) muteTimer = setInterval(update, 1000);
+}
+
+function announceStrikes(result, reason) {
+    if (result.mutedFor) {
+        notify('error', `You've been muted for ${formatDuration(result.mutedFor)} for breaking the chat rules.`);
+    } else {
+        const left = STRIKES_TO_MUTE - result.strikes;
+        notify('warning', `${reason} ${left <= 1 ? 'One more and you will be muted.' : 'Keep it friendly or you will be muted.'}`);
+    }
+}
+
+/* Usernames */
+
+function isUsernameAllowed(name) {
+    const a = analyzeText(name);
+    if (a.categories.length || a.links || a.personalInfo) {
+        notify('warning', "That username isn't allowed. Please pick another one.");
+        return false;
+    }
+    const plain = String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (RESERVED_NAMES.some(r => plain === r || (r.length > 3 && plain.startsWith(r)))) {
+        notify('warning', 'That username is reserved. Please pick another one.');
+        return false;
+    }
+    return true;
+}
+
+/* Blocking (per device) */
+
+function getBlocked() {
+    try {
+        const list = JSON.parse(localStorage.getItem(BLOCKED_KEY));
+        return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+}
+
+function isBlocked(username) {
+    return getBlocked().includes(String(username || '').toLowerCase());
+}
+
+function setBlocked(username, blocked) {
+    const key = String(username || '').toLowerCase();
+    if (!key) return;
+    let list = getBlocked().filter(u => u !== key);
+    if (blocked) list.push(key);
+    try { localStorage.setItem(BLOCKED_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function blockUser(username) {
+    if (!username || username === currentUsername) return;
+    const shown = censor(username);
+    if (!confirm(`Block ${shown}? You won't see their messages in any circle on this device.`)) return;
+    setBlocked(username, true);
+    document.querySelectorAll('#messages .message[data-user]').forEach(el => {
+        if (el.getAttribute('data-user').toLowerCase() === username.toLowerCase()) el.remove();
+    });
+    addSystemMessage(`You blocked ${shown}. You can unblock them from the member list.`);
+    updateUsersList();
+}
+
+function unblockUser(username) {
+    setBlocked(username, false);
+    addSystemMessage(`You unblocked ${censor(username)}. You'll see their new messages.`);
+    updateUsersList();
+}
+
+function reportMessage(username, rawText, timestamp) {
+    const room = currentRoomCode === PUBLIC_ROOM_CODE ? 'Public Circle' : `Private circle ${currentRoomCode}`;
+    let when = '';
+    try { when = new Date(Number(timestamp) || Date.now()).toISOString(); } catch (e) {}
+    const subject = `Chat report: ${username}`;
+    const body = [
+        `Reported user: ${username}`,
+        `Circle: ${room}`,
+        `Time: ${when}`,
+        `Message: ${rawText || '(no message)'}`,
+        `Reported by: ${currentUsername}`,
+        '',
+        'What happened (optional):',
+        ''
+    ].join('\n');
+    window.location.href = `mailto:${SAFETY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    notify('info', `Your email app should open with the report filled in. If it doesn't, email ${SAFETY_EMAIL}. You can also block this user.`);
+}
+
+// One click handler for the whole page. It looks up the current chatroom
+// instance each time, because this script is re-run when the view reloads.
+window.NexoraCircleModeration = {
+    block: blockUser,
+    unblock: unblockUser,
+    report: reportMessage
+};
+if (!window.__nexoraCircleModerationBound) {
+    window.__nexoraCircleModerationBound = true;
+    document.addEventListener('click', function (event) {
+        const btn = event.target.closest && event.target.closest('[data-mod-action]');
+        if (!btn || !window.NexoraCircleModeration) return;
+        event.preventDefault();
+        const mod = window.NexoraCircleModeration;
+        const action = btn.getAttribute('data-mod-action');
+        const msg = btn.closest('.message');
+        const user = btn.getAttribute('data-user') || (msg && msg.getAttribute('data-user')) || '';
+        if (action === 'block') mod.block(user);
+        else if (action === 'unblock') mod.unblock(user);
+        else if (action === 'report' && msg) mod.report(user, msg.getAttribute('data-raw'), msg.getAttribute('data-time'));
+    });
+}
+
+/* Safety notices */
+
+function addNotice(kind, html) {
+    const messagesDiv = document.getElementById('messages');
+    if (!messagesDiv) return;
+    const div = document.createElement('div');
+    div.className = `system-message moderation-notice ${kind}`;
+    div.innerHTML = html; // trusted, fixed text only
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function showRulesNotice() {
+    addNotice('rules',
+        '<strong>Circle rules:</strong> be kind. Swearing is censored, slurs and threats are blocked, ' +
+        'and links and personal info are hidden. Breaking the rules gets you muted. ' +
+        'Use <em>Report</em> or <em>Block</em> on any message that bothers you.');
+}
+
+function showSelfHarmHelp() {
+    if (selfHarmHelpShown) return;
+    selfHarmHelpShown = true;
+    addNotice('support',
+        '<strong>You matter, and you don\'t have to go through this alone.</strong> ' +
+        'In the US, call or text <strong>988</strong> (Suicide &amp; Crisis Lifeline) or text <strong>HOME</strong> to <strong>741741</strong>. ' +
+        'Outside the US, find a free helpline at ' +
+        '<a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a>. ' +
+        'Talking to a trusted adult or friend can help too.');
+}
+
+function showOthersSelfHarmTip() {
+    if (othersSelfHarmTipShown) return;
+    othersSelfHarmTipShown = true;
+    addNotice('support',
+        'If someone here seems to be in danger, encourage them to call or text <strong>988</strong> ' +
+        '(US) or visit <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a>, ' +
+        'and tell a trusted adult. If they are in immediate danger, call your local emergency number.');
+}
+
+/* Sending */
+
 function sendMessage() {
     const input = document.getElementById('messageInput');
-    const message = input.value.trim();
-    
-    if (!message) return;
-    
-    if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-            action: 'sendMessage',
-            roomCode: currentRoomCode,
-            username: currentUsername,
-            message: message
-        }));
+    let raw = input.value.trim().slice(0, MAX_MESSAGE_LENGTH);
+    if (!raw) return;
 
-        // Display own message immediately (don't wait for server echo)
-        displayMessage(currentUsername, message, Date.now(), true);
-
-        if (!roomUsers.includes(currentUsername)) {
-            roomUsers.push(currentUsername);
-            updateUsersList();
-        }
-        
-        input.value = ''
-    } else {
-        if (window.NexoraNotify) NexoraNotify.error('Not connected. Please refresh and try again.');
+    const muteLeft = muteRemainingMs();
+    if (muteLeft > 0) {
+        notify('warning', `You're muted for ${formatDuration(muteLeft)} for breaking the chat rules.`);
+        applyMuteUi();
+        return;
     }
+
+    const now = Date.now();
+    recentSendTimes = recentSendTimes.filter(t => now - t < RATE_LIMIT_WINDOW_MS);
+    if (recentSendTimes.length >= RATE_LIMIT_COUNT) {
+        notify('warning', 'Slow down! You are sending messages too fast.');
+        return;
+    }
+
+    const f = filterApi();
+    if (f) raw = f.tidy(raw);
+    const result = analyzeText(raw);
+
+    // Slurs, threats and telling people to hurt themselves are not sent at all.
+    if (result.severe) {
+        input.value = '';
+        announceStrikes(addStrikes(SEVERE_STRIKES), "That message wasn't sent: slurs, threats and telling people to hurt themselves aren't allowed.");
+        return;
+    }
+
+    const message = result.text;
+    const dupKey = message.toLowerCase().replace(/\s+/g, ' ');
+    recentMessages = recentMessages.filter(m => now - m.t < DUPLICATE_WINDOW_MS);
+    if (recentMessages.filter(m => m.k === dupKey).length >= DUPLICATE_LIMIT) {
+        notify('warning', "Please don't send the same message over and over.");
+        return;
+    }
+
+    if (!(ws && ws.readyState === WebSocket.OPEN)) {
+        notify('error', 'Not connected. Please refresh and try again.');
+        return;
+    }
+
+    recentSendTimes.push(now);
+    recentMessages.push({ k: dupKey, t: now });
+    ws.send(JSON.stringify({
+        action: 'sendMessage',
+        roomCode: currentRoomCode,
+        username: currentUsername,
+        message: message
+    }));
+
+    // Display own message immediately (don't wait for server echo)
+    displayMessage(currentUsername, message, now, true);
+
+    if (!roomUsers.includes(currentUsername)) {
+        roomUsers.push(currentUsername);
+        updateUsersList();
+    }
+    input.value = '';
+
+    if (result.categories.length) {
+        announceStrikes(addStrikes(1), 'Some words were censored.');
+    }
+    if (result.personalInfo) {
+        notify('info', 'We hid personal info in your message (like a phone number, address, email or account name). Never share these with people you meet online.');
+    }
+    if (result.links) {
+        notify('info', "Links aren't allowed in chat, so we removed it.");
+    }
+    if (result.selfHarm) showSelfHarmHelp();
+}
+
+/* Displaying */
+
+function escapeAttr(text) {
+    return escapeHtml(String(text == null ? '' : text)).replace(/"/g, '&quot;');
+}
+
+function formatTime(timestamp) {
+    if (timestamp) {
+        const date = new Date(timestamp);
+        if (!isNaN(date.getTime())) {
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+    }
+    return 'Now';
+}
+
+function buildMessageHtml(rawUser, rawText, shownUser, shownText, timestamp, isOwn, showSafetyTip) {
+    const ts = Number(timestamp) || Date.now();
+    let html = '<div class="message' + (isOwn ? ' own' : '') + '"' +
+        ' data-user="' + escapeAttr(rawUser) + '"' +
+        ' data-raw="' + escapeAttr(rawText) + '"' +
+        ' data-time="' + ts + '">' +
+        '<div class="message-username">' + escapeHtml(shownUser) + '</div>' +
+        '<div class="message-content">' + escapeHtml(shownText) + '</div>' +
+        '<div class="message-time">' + formatTime(timestamp) + '</div>';
+    if (!isOwn) {
+        html += '<div class="message-actions">' +
+            '<button type="button" class="msg-action" data-mod-action="report" title="Report this message">Report</button>' +
+            '<button type="button" class="msg-action" data-mod-action="block" title="Hide messages from this user">Block</button>' +
+            '</div>';
+    }
+    if (showSafetyTip) {
+        html += '<div class="message-safety-tip">Be careful: never share your age, school, address, photos or other accounts with people you meet online. ' +
+            'If someone makes you uncomfortable, block and report them, and tell a trusted adult.</div>';
+    }
+    return html + '</div>';
 }
 
 function displayMessage(username, message, timestamp, isOwn) {
     const messagesDiv = document.getElementById('messages');
+
+    // Validate inputs
+    if (!username || !message) {
+        console.error('[Chatroom] Invalid message data:', { username, message, timestamp });
+        return;
+    }
+    if (!isOwn && isBlocked(username)) return;
+
+    const result = analyzeText(message);
+    const shownUser = censor(username);
+    const shownText = result.text;
+
+    // Show a safety tip the first time someone asks for personal details,
+    // photos, secrets or meetups.
+    let showSafetyTip = false;
+    if (!isOwn && result.grooming && !groomingWarnedFor.has(username.toLowerCase())) {
+        groomingWarnedFor.add(username.toLowerCase());
+        showSafetyTip = true;
+    }
+
+    const html = buildMessageHtml(username, message, shownUser, shownText, timestamp, isOwn, showSafetyTip);
 
     // If not on the chatroom page, save to sessionStorage and fire a notification
     if (!messagesDiv) {
@@ -926,54 +1301,26 @@ function displayMessage(username, message, timestamp, isOwn) {
             const stateJSON = sessionStorage.getItem(CHATROOM_STATE_KEY);
             if (stateJSON) {
                 const savedState = JSON.parse(stateJSON);
-                let msgTime = 'Now';
-                if (timestamp) {
-                    const dt = new Date(timestamp);
-                    if (!isNaN(dt.getTime())) msgTime = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                }
-                const msgHtml = '<div class="message' + (isOwn ? ' own' : '') + '">' +
-                    '<div class="message-username">' + escapeHtml(username) + '</div>' +
-                    '<div class="message-content">' + escapeHtml(message) + '</div>' +
-                    '<div class="message-time">' + msgTime + '</div></div>';
-                savedState.messagesHTML += msgHtml;
+                savedState.messagesHTML += html;
                 savedState.timestamp = Date.now();
                 sessionStorage.setItem(CHATROOM_STATE_KEY, JSON.stringify(savedState));
             }
         } catch (e) {}
         if (!isOwn) {
             document.dispatchEvent(new CustomEvent('circle:notification', {
-                detail: { username: username, message: message }
+                detail: { username: shownUser, message: shownText }
             }));
         }
         return;
     }
-    
-    // Validate inputs
-    if (!username || !message) {
-        console.error('[Chatroom] Invalid message data:', { username, message, timestamp });
-        return;
-    }
-    
-    const messageDiv = document.createElement('div');
-    messageDiv.className = `message ${isOwn ? 'own' : ''}`;
-    
-    // Handle invalid or missing timestamp
-    let time = 'Now';
-    if (timestamp) {
-        const date = new Date(timestamp);
-        if (!isNaN(date.getTime())) {
-            time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        }
-    }
-    
-    messageDiv.innerHTML = `
-        <div class="message-username">${escapeHtml(username)}</div>
-        <div class="message-content">${escapeHtml(message)}</div>
-        <div class="message-time">${time}</div>
-    `;
-    
+
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = html;
+    const messageDiv = wrapper.firstChild;
     messagesDiv.appendChild(messageDiv);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+    if (!isOwn && result.selfHarm) showOthersSelfHarmTip();
 }
 
 function addSystemMessage(text) {
@@ -1030,7 +1377,7 @@ function updateUsersList() {
         
         const usernameSpan = document.createElement('span');
         usernameSpan.className = 'user-name';
-        usernameSpan.textContent = user;
+        usernameSpan.textContent = censor(user);
         
                 // Only show owner badge if NOT in public chat
         if (user === roomOwner && roomOwner && !isPublicChat) {
@@ -1046,6 +1393,21 @@ function updateUsersList() {
         }
         
         userDiv.appendChild(usernameSpan);
+
+        if (user !== currentUsername) {
+            const blocked = isBlocked(user);
+            if (blocked) {
+                userDiv.classList.add('blocked');
+                usernameSpan.textContent += ' (blocked)';
+            }
+            const blockBtn = document.createElement('button');
+            blockBtn.type = 'button';
+            blockBtn.className = 'user-block-btn';
+            blockBtn.setAttribute('data-mod-action', blocked ? 'unblock' : 'block');
+            blockBtn.setAttribute('data-user', user);
+            blockBtn.textContent = blocked ? 'Unblock' : 'Block';
+            userDiv.appendChild(blockBtn);
+        }
 
         usersList.appendChild(userDiv);
     });

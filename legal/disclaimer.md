@@ -1,6 +1,6 @@
 # Disclaimer
 
-**Last Updated: September 5, 2026**
+**Last Updated: December 16, 2026**
 
 This Disclaimer applies to https://thenexoraproject.xyz/, together with any mirror, backup, or affiliated domains that Su Ventures LLC, doing business as Nexora Interactives ("Company," "we," "us," or "our"), owns, operates, or controls and that host the same or substantially similar content (collectively, the "Site"). By using the Site, you agree to the terms of this Disclaimer.
 
@@ -29,6 +29,10 @@ You use the Site voluntarily and at your own risk. This includes any risk associ
 ## 6. Third-Party Content, Links & Games
 
 The Site may host, link to, or embed content, games, or services provided by third parties. We do not control and are not responsible for the accuracy, appropriateness, legality, or reliability of any third-party content, and its inclusion does not imply endorsement by us.
+
+## 6A. Advertisements
+
+The Site displays advertisements and sponsored content provided by third-party advertising partners. Ads are selected and delivered by those partners, not by us. Their appearance on the Site does not mean we endorse, recommend, or verify the advertiser or anything the ad promotes, and we are not responsible for any loss or harm resulting from your interaction with an ad or an advertiser's website. If you see an ad you believe is misleading, harmful, or inappropriate, please report it to legal@thenexoraproject.xyz.
 
 ## 7. User-Generated Content & Chatrooms
 

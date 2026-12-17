@@ -1,6 +1,6 @@
 # Cookie Policy
 
-**Last Updated: September 29, 2026**
+**Last Updated: December 16, 2026**
 
 This Cookie Policy explains how Su Ventures LLC, doing business as Nexora Interactives ("Company," "we," "us," or "our"), uses cookies and similar tracking technologies on https://thenexoraproject.xyz/, together with any mirror, backup, or affiliated domains that we own, operate, or control and that host the same or substantially similar content (collectively, the "Site").
 
@@ -22,7 +22,8 @@ We use cookies to:
 - Remember where you came from (referrer tracking)
 - Support moderation, safety, and abuse prevention in chatrooms and AI features
 - Save and support your game progress and usage
-- Deliver and measure advertising
+- Show, personalize, and measure advertising
+- Load games through a service worker that runs only on game pages
 - Record and manage your cookie consent preferences
 
 
@@ -31,21 +32,25 @@ We use cookies to:
 | Category | What It Does | Example Data | Typical Duration |
 |---|---|---|---|
 | **Essential / Strictly Necessary** | Required for the Site to function, such as keeping you logged in | Session/login tokens | Session or short-term |
-| **Analytics & Performance** | Helps us understand Site usage and improve performance (Google Analytics) | Pages visited, time on Site, device/browser type | Up to 2 years |
+| **Analytics & Performance** | Helps us understand Site usage and improve performance (Google Analytics, including Google signals and granular location and device data) | `_ga`, `_ga_<ID>`; pages visited, events, time on Site, city-level location, device/browser details | Up to 2 years |
 | **Referrer Tracking** | Identifies the site or page that directed you to us | Referring URL | Session or short-term |
 | **Chatroom & AI Metadata** | Supports functionality, moderation, and safety of chatrooms and AI features | Session data, timestamps, message/activity counts | Varies by feature |
 | **Game Usage** | Saves and supports gameplay features | Gameplay activity, session length | Varies by feature |
-| **Advertising** | Delivers, personalizes, and measures advertising and sponsored content (TikTok Business Suite, Taboola) | Ad interaction, conversion, and interest-based advertising data | Up to 1 year |
+| **Advertising** | Shows, personalizes, and measures ads and sponsored content (rev.iq and its demand partners, including Google; TikTok Business Suite; Taboola) | Advertising/cookie IDs, ad impressions and clicks, interest-based advertising data | Up to 2 years, depending on the partner |
+| **Site Settings (local storage)** | Remembers your theme, calibration, tab disguise, cloaking, panic key, and setup progress | Preference values stored in your browser | Until you clear them |
 | **Consent Management** | Remembers your cookie preferences (Nexora CMP, our first-party consent tool) | Consent status/choices, consent receipt | Up to 1 year |
 
-Essential cookies cannot be disabled through our consent tool because the Site cannot function properly without them. All other categories can be managed through the cookie preference tool described in Section 5.
+Essential cookies cannot be disabled through our consent tool because the Site cannot function properly without them. Basic Google Analytics measurement also runs for all visitors so we can understand how the Site is used; you can opt out of it as described in Section 5. Advertising cookies, and Google's advertising features (including Google signals and ads personalization), are off by default and are turned on only if you accept non-essential cookies in the consent tool described in Section 5.
 
 
 ## 4. Third-Party Cookies
 
 Some cookies on the Site are placed by third-party service providers, including:
 
-- **Google Analytics** – usage analytics
+- **Google Analytics** – usage analytics; with Google signals, ads personalization, and user-provided data collection enabled, Google may associate Site activity with signed-in Google accounts and use it for advertising (see Section 3 of our Privacy Policy)
+- **rev.iq** – our advertising partner; its script runs ad auctions in which advertising exchanges and networks, including Google and the companies listed in our ads.txt file (https://thenexoraproject.xyz/ads.txt), may set or read cookies to bid on, show, and measure ads
+- **Google advertising** – Google and its partners may use cookies to show ads based on your visits to the Site and other sites
+- **Google Fonts and content delivery networks (jsDelivr, cdnjs/Cloudflare, githack)** – these services receive your IP address and browser details when they deliver fonts, images, games, and code; they are not used by us to set tracking cookies
 - **TikTok Business Suite** – advertising and marketing measurement
 - **Taboola** – third-party advertising and content-recommendation network that may display sponsored content and interest-based ads on the Site
 - **Bitly** – link tracking, where links are shared or shortened through our Site
@@ -61,9 +66,9 @@ These third parties may use cookies according to their own privacy and cookie po
 
 **Browser controls:** Most browsers let you block or delete cookies through their settings. Since the steps vary by browser, see your browser's help resources (e.g., for Chrome, Firefox, Safari, or Edge) for instructions.
 
-**Analytics opt-out:** You can opt out of Google Analytics tracking using Google's Analytics Opt-out Browser Add-on.
+**Analytics opt-out:** You can opt out of Google Analytics tracking using Google's Analytics Opt-out Browser Add-on (https://tools.google.com/dlpage/gaoptout). You can review and delete activity associated with your Google account at My Activity (https://myactivity.google.com/).
 
-**Advertising opt-out:** You can manage interest-based advertising preferences through TikTok's ad settings, opt out of Taboola's interest-based advertising through Taboola's Data Subject Access Request Portal (https://accessrequest.taboola.com/access) or its Cookie Policy (https://policies.taboola.com/cookie-policy/), or use industry opt-out tools such as the Digital Advertising Alliance (DAA) at https://www.aboutads.info/choices or the Network Advertising Initiative (NAI) at https://optout.networkadvertising.org/.
+**Advertising opt-out:** You can turn off personalized ads from Google at My Ad Center (https://myadcenter.google.com/). You can manage interest-based advertising preferences through TikTok's ad settings, opt out of Taboola's interest-based advertising through Taboola's Data Subject Access Request Portal (https://accessrequest.taboola.com/access) or its Cookie Policy (https://policies.taboola.com/cookie-policy/), or use industry opt-out tools such as the Digital Advertising Alliance (DAA) at https://www.aboutads.info/choices the Network Advertising Initiative (NAI) at https://optout.networkadvertising.org/, or, in Europe, Your Online Choices at https://www.youronlinechoices.eu/. Opting out does not stop ads from appearing; it makes them less tailored to you.
 
 Please note that blocking or deleting certain cookies, including essential cookies, may affect Site functionality, such as staying logged in, saving game progress, or using chatrooms and AI features.
 

@@ -8,7 +8,8 @@
   'use strict';
 
   var RECEIPT_KEY = 'nexora_cmp_receipt';
-  var POLICY_VERSION = '2026-09-05';
+  // Single source of truth lives in js/nexora-consent.js.
+  var POLICY_VERSION = (window.NexoraConsent && window.NexoraConsent.POLICY_VERSION) || '2026-12-16';
 
   function apiBase() {
     try {
@@ -49,6 +50,7 @@
       ts: Date.now(),
     };
     saveReceipt(receipt);
+    try { if (window.NexoraConsent) window.NexoraConsent.apply(accepted); } catch (e) {}
 
     var base = apiBase();
     if (!base) return Promise.resolve(receipt);
@@ -73,7 +75,7 @@
     POLICY_VERSION: POLICY_VERSION,
     RECEIPT_KEY: RECEIPT_KEY,
     getReceipt: getReceipt,
-    hasDecision: function () { return !!getReceipt(); },
+    hasDecision: function () { var r = getReceipt(); return !!(r && r.policyVersion === POLICY_VERSION); },
     record: record,
   };
 })();

@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Last Updated: September 29, 2026**
+**Last Updated: December 16, 2026**
 
 These Terms of Use ("Terms") govern your access to and use of https://thenexoraproject.xyz/, together with any mirror, backup, or affiliated domains that Su Ventures LLC, doing business as Nexora Interactives ("Company," "we," "us," or "our"), owns, operates, or controls and that host the same or substantially similar content (collectively, the "Site"), including its games, chatrooms, and AI-powered features. These Terms should be read alongside our Privacy Policy, Cookie Policy, Disclaimer, and DMCA Policy, which are incorporated by reference.
 
@@ -37,11 +37,12 @@ You agree not to:
 - Attempt to circumvent security measures or access restrictions on the Site
 - Submit personal, sensitive, or confidential information to AI-powered features
 - Use AI-powered features to generate illegal, harmful, or abusive content
+- Click on, view, or interact with advertisements in a way that artificially inflates impressions or clicks, including through bots, automated scripts, auto-refreshing, or encouraging others to click ads
 - Upload, share, solicit, or request child sexual abuse material ("CSAM"), or engage in the grooming, sexual exploitation, or abuse of a minor, in any form
 
 ## 5. User-Generated Content & Chatrooms
 
-You retain ownership of content you post on the Site, including chatroom messages, but you grant us a non-exclusive, worldwide, royalty-free license to host, store, display, and use that content as necessary to operate and provide the Site. We may moderate, remove, or disclose user content as described in our Privacy Policy and Disclaimer. You are solely responsible for the content you post and your interactions with other users.
+You retain ownership of content you post on the Site, including chatroom messages, but you grant us a non-exclusive, worldwide, royalty-free license to host, store, display, and use that content as necessary to operate and provide the Site. We may moderate, remove, or disclose user content as described in our Privacy Policy and Disclaimer. You are solely responsible for the content you post and your interactions with other users. Chatrooms use automated moderation: messages may be censored, blocked, or have links and personal information (such as phone numbers, addresses, email addresses, and social media handles) removed, and users who repeatedly break the rules may be temporarily muted. Automated moderation is not perfect, and we do not guarantee that it will catch all inappropriate content. You can report a message or user to safety@thenexoraproject.xyz.
 
 ## 6. AI Features
 
@@ -77,7 +78,11 @@ The Site and its content, features, and functionality (excluding user-generated 
 
 ## 11. Third-Party Services & Links
 
-The Site relies on third-party service providers, including AWS, Google Analytics, TikTok Business Suite, Taboola, Cookiebot, Bitly, and AI API providers, and may contain links to third-party websites. The Site displays advertising, including third-party ads and sponsored/recommended content delivered by Taboola. We are not responsible for the content, policies, or practices of any third party.
+The Site relies on third-party service providers, including AWS, GitHub Pages, Google Analytics, rev.iq and its advertising partners (including Google), TikTok Business Suite, Taboola, Bitly, content delivery networks, and AI API providers, and contains links to third-party websites and services, such as Discord, TikTok, and Google Forms. We are not responsible for the content, policies, or practices of any third party.
+
+## 11A. Advertising
+
+The Site is free to use and is supported by advertising. Ads, including personalized ads and sponsored/recommended content, are provided by third-party advertising partners and may appear on any page of the Site, including game pages. We do not create, review, or endorse the ads shown, and we are not responsible for the products, services, or websites they promote. Any dealings you have with an advertiser are solely between you and that advertiser. How our partners collect and use information for advertising is described in our Privacy Policy and Cookie Policy.
 
 ## 12. Termination
 

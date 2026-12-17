@@ -1002,3 +1002,65 @@
 }
 
 .light-scheme .nexora-chatroom .room-code-overlay { background: rgba(0,0,0,0.5); }
+
+/* ───────── Moderation ───────── */
+
+/* Report / Block buttons under other people's messages (show on hover) */
+.nexora-chatroom .message-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.nexora-chatroom .message:hover .message-actions,
+.nexora-chatroom .message:focus-within .message-actions { opacity: 1; }
+@media (hover: none) {
+  .nexora-chatroom .message-actions { opacity: 0.7; }
+}
+.nexora-chatroom .msg-action,
+.nexora-chatroom .user-block-btn {
+  font: inherit;
+  font-size: 0.66rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: transparent;
+  color: var(--cr-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.nexora-chatroom .msg-action:hover,
+.nexora-chatroom .user-block-btn:hover {
+  background: color-mix(in srgb, #ef4444 18%, transparent);
+  color: var(--cr-text);
+}
+.nexora-chatroom .user-item.blocked .user-name { opacity: 0.5; text-decoration: line-through; }
+
+/* Safety tip shown under a message asking for personal info, photos, etc. */
+.nexora-chatroom .message-safety-tip {
+  max-width: 65%;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--cr-text);
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+  border: 1px solid color-mix(in srgb, #f59e0b 35%, transparent);
+}
+
+/* Rules and support notices */
+.nexora-chatroom .moderation-notice { line-height: 1.5; }
+.nexora-chatroom .moderation-notice.support {
+  color: var(--cr-text);
+  background: color-mix(in srgb, #3b82f6 14%, transparent);
+  border-color: color-mix(in srgb, #3b82f6 35%, transparent);
+}
+.nexora-chatroom .moderation-notice a { color: inherit; text-decoration: underline; }
+
+/* Muted input */
+.nexora-chatroom #messageInput:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.light-scheme .nexora-chatroom .msg-action,
+.light-scheme .nexora-chatroom .user-block-btn { border-color: rgba(0,0,0,0.12); }
