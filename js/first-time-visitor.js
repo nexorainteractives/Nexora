@@ -40,7 +40,7 @@
     "Khan Academy": "https://www.khanacademy.org/"
   };
 
-  const TOTAL_STEPS = 6;
+  const TOTAL_STEPS = 5;
 
   /*  State  */
   let currentStep = 0;
@@ -348,7 +348,6 @@
       case 2: transitionCard(buildCloakingCard); break;
       case 3: transitionCard(buildPanicCard); break;
       case 4: transitionCard(buildCookieCard); break;
-      case 5: transitionCard(buildAgeCard); break;
       default: break;
     }
   }
@@ -638,38 +637,11 @@
           const accepted = selectedCookieOption === 'accept';
           if (window.NexoraCMP) window.NexoraCMP.record(accepted, { page: 'first-time-setup' });
           applyCookieConsent(accepted);
-          goToStep(5);
+          markAsVisited();
+          updateFill(TOTAL_STEPS);
+          showCompletion();
         });
       }
-    }, 0);
-
-    return card;
-  }
-
-  function buildAgeCard() {
-    const card = document.createElement('div');
-    card.className = 'setup-card';
-    card.innerHTML = `
-      <h2>Age Verification</h2>
-      <p class="subtitle">You must be 18 or older to visit this website. (TOS)</p>
-      <div class="setup-actions">
-        <button class="setup-btn-secondary" id="age-back">I am under 18</button>
-        <button class="setup-btn-primary setup-btn-finish" id="age-finish">
-          <span>I am 18 or older</span>
-          <span class="btn-sub">Confirm</span>
-        </button>
-      </div>
-    `;
-
-    setTimeout(() => {
-      const back = card.querySelector('#age-back');
-      const fin = card.querySelector('#age-finish');
-      if (back) back.addEventListener('click', () => goToStep(4));
-      if (fin) fin.addEventListener('click', () => {
-        markAsVisited();
-        updateFill(TOTAL_STEPS);
-        showCompletion();
-      });
     }, 0);
 
     return card;
